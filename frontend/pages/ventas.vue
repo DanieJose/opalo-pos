@@ -858,7 +858,7 @@
       <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-slate-100 flex flex-col items-center">
         
         <!-- Contenedor del Comprobante Térmico -->
-        <div id="thermal-return-receipt" class="w-full max-w-[74mm] mx-auto font-mono text-[11px] text-slate-800 border-b border-slate-300 pb-4">
+        <div id="thermal-return-receipt" class="w-full max-w-[74mm] mx-auto font-mono text-[11px] text-slate-800 pb-2">
           <div class="text-center mb-3">
             <img 
               v-if="companyConfig?.logo_url && !logoError" 
@@ -1165,6 +1165,7 @@
 </template>
 
 <script setup>
+import { useThermalPrint } from '~/composables/useThermalPrint';
 const { apiFetch } = useApi();
 const { user } = useAuth();
 const { onEvent } = useSocket();
@@ -1642,7 +1643,7 @@ const printArqueoTicket = (turno) => {
       <p class="text-[9px] text-slate-500">${companyConfig.value?.direccion || companyConfig.value?.ciudad || 'Tocoa, Colón • Honduras'}</p>
       <p class="text-[9px] font-bold">RTN: ${companyConfig.value?.rtn || '02091995001230'}</p>
       
-      <div class="my-1.5 py-1 border-t border-b border-dashed border-slate-300">
+      <div class="my-1.5 py-1 border-t border-b border-slate-300">
         <h3 class="text-xs font-black uppercase tracking-wider">COMPROBANTE DE ARQUEO Y CIERRE DE CAJA</h3>
         <p class="text-[9px] font-bold">FINALIZACIÓN DE OPERACIONES DEL DÍA</p>
       </div>
@@ -1652,7 +1653,7 @@ const printArqueoTicket = (turno) => {
       <p class="text-[9px] text-slate-500">Cierre: ${formatDateTime(turno.fecha_cierre || new Date())}</p>
     </div>
 
-    <div class="border-t border-b border-dashed border-slate-200 py-1 my-2 text-[10px] space-y-0.5">
+    <div class="border-t border-b border-slate-200 py-1 my-2 text-[10px] space-y-0.5">
       <div class="flex justify-between">
         <span class="font-bold">Cajero(a):</span>
         <span>${turno.usuario_nombre || user.value?.nombre || 'Cajero'}</span>

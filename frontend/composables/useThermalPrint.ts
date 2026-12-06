@@ -192,7 +192,7 @@ export const useThermalPrint = () => {
           .bg-rose-50,
           .bg-slate-50 {
             background: transparent !important;
-            border: 1px solid #000000 !important;
+            border: 0 !important;
             border-radius: 0 !important;
           }
           .rounded, .rounded-lg { border-radius: 0 !important; }
