@@ -459,29 +459,50 @@
     <!-- MODAL: REGISTRAR NUEVO PRODUCTO Y VARIANTES (TALLA / COLOR / STOCK)  -->
     <!-- ===================================================================== -->
     <div v-if="isNewProductModalOpen" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-      <div class="bg-white rounded-3xl max-w-3xl w-full p-6 sm:p-8 shadow-2xl border border-slate-100 max-h-[92vh] overflow-y-auto space-y-6">
+      <div class="bg-white rounded-3xl max-w-4xl w-full p-5 sm:p-7 shadow-2xl border border-slate-100 max-h-[92vh] overflow-y-auto space-y-5">
         
         <!-- Cabecera del Modal -->
         <div class="flex items-start justify-between border-b border-slate-100 pb-4">
           <div class="flex items-center space-x-3">
-            <div class="w-12 h-12 rounded-2xl bg-gradient-to-tr from-opalo-600 to-rose-500 text-white flex items-center justify-center text-2xl shadow-lg shadow-opalo-400/30">
+            <div class="w-11 h-11 rounded-2xl bg-gradient-to-tr from-opalo-600 to-rose-500 text-white flex items-center justify-center text-xl shadow-lg shadow-opalo-400/30">
               ✨
             </div>
             <div>
               <h2 class="text-lg font-black text-slate-900">
-                {{ editingProductId ? 'Editar Producto y Fotografía' : 'Crear Nuevo Producto' }}
+                {{ editingProductId ? 'Editar Producto e Inventario' : 'Crear Nuevo Producto' }}
               </h2>
               <p class="text-xs text-slate-500">
-                {{ editingProductId ? 'Actualiza la información, proveedor, imagen o variantes' : 'Configura el artículo y sus combinaciones de talla, color y existencias' }}
+                {{ editingProductId ? 'Actualiza datos, códigos, existencias o precios del producto' : 'Completa los 4 pasos en orden: Datos → Código y Stock → Precios → Rentabilidad' }}
               </p>
             </div>
           </div>
           <button 
+            type="button"
             @click="isNewProductModalOpen = false"
             class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold flex items-center justify-center cursor-pointer transition"
           >
             ✕
           </button>
+        </div>
+
+        <!-- Barra de Pasos Ordenada -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px] font-bold">
+          <div class="px-3 py-2 rounded-xl bg-opalo-50 border border-opalo-200 text-opalo-800 flex items-center gap-2">
+            <span class="w-5 h-5 rounded-full bg-opalo-600 text-white flex items-center justify-center text-[10px] font-black shrink-0">1</span>
+            <span class="truncate">Datos Básicos</span>
+          </div>
+          <div class="px-3 py-2 rounded-xl bg-sky-50 border border-sky-200 text-sky-800 flex items-center gap-2">
+            <span class="w-5 h-5 rounded-full bg-sky-600 text-white flex items-center justify-center text-[10px] font-black shrink-0">2</span>
+            <span class="truncate">Código y Cantidad</span>
+          </div>
+          <div class="px-3 py-2 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 flex items-center gap-2">
+            <span class="w-5 h-5 rounded-full bg-amber-600 text-white flex items-center justify-center text-[10px] font-black shrink-0">3</span>
+            <span class="truncate">Precios e ISV</span>
+          </div>
+          <div class="px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 flex items-center gap-2">
+            <span class="w-5 h-5 rounded-full bg-emerald-600 text-white flex items-center justify-center text-[10px] font-black shrink-0">4</span>
+            <span class="truncate">Rentabilidad</span>
+          </div>
         </div>
 
         <!-- Alerta de Error -->
@@ -490,13 +511,19 @@
           <span>{{ newProductError }}</span>
         </div>
 
-        <form @submit.prevent="saveNewProduct" class="space-y-6">
+        <form @submit.prevent="saveNewProduct" class="space-y-5">
           
-          <!-- SECCIÓN 1: DATOS GENERALES DEL PRODUCTO -->
+          <!-- =============================================================== -->
+          <!-- PASO 1: IDENTIFICACIÓN Y DATOS GENERALES                        -->
+          <!-- =============================================================== -->
           <div class="bg-slate-50/70 p-4 rounded-2xl border border-slate-200/80 space-y-4">
-            <h3 class="text-xs font-black uppercase tracking-wider text-slate-700">
-              1. Información General del Producto
-            </h3>
+            <div class="flex items-center justify-between">
+              <h3 class="text-xs font-black uppercase tracking-wider text-slate-700 flex items-center gap-2">
+                <span class="w-5 h-5 rounded-full bg-opalo-600 text-white inline-flex items-center justify-center text-[10px]">1</span>
+                <span>Datos Básicos del Producto</span>
+              </h3>
+              <span class="text-[10px] text-slate-400 font-semibold">* Campos obligatorios</span>
+            </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <!-- Nombre -->
@@ -508,105 +535,9 @@
                   v-model="newProductData.nombre"
                   type="text" 
                   required 
-                  placeholder="Ej. Blusa Satinada Manga Larga, Collar Circonias Acero, etc."
+                  placeholder="Ej. Blusa Satinada Manga Larga, Loción Eos Vanilla, Collar Circonias..."
                   class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-opalo-500 text-xs transition bg-white"
                 />
-              </div>
-
-              <!-- Opción de Código del Producto (Automático o Manual) -->
-              <div class="sm:col-span-2 bg-white p-3.5 rounded-xl border border-slate-200 space-y-3">
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <p class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-                      <span>🔖</span>
-                      <span>Código del Producto (SKU / Código de Barras)</span>
-                    </p>
-                    <p class="text-[11px] text-slate-400">
-                      Elige si deseas que el sistema genere códigos automáticamente o ingresarlos manualmente
-                    </p>
-                  </div>
-
-                  <div class="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200">
-                    <button
-                      type="button"
-                      @click="setManualCodeMode(false)"
-                      class="px-3 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer"
-                      :class="!useManualProductCode
-                        ? 'bg-white text-slate-900 shadow-xs'
-                        : 'text-slate-500 hover:text-slate-800'"
-                    >
-                      ⚡ Automático
-                    </button>
-                    <button
-                      type="button"
-                      @click="setManualCodeMode(true)"
-                      class="px-3 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer"
-                      :class="useManualProductCode
-                        ? 'bg-opalo-600 text-white shadow-xs'
-                        : 'text-slate-500 hover:text-slate-800'"
-                    >
-                      ✍️ Agregar Manualmente
-                    </button>
-                  </div>
-                </div>
-
-                <div v-if="useManualProductCode" class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1 border-t border-slate-100">
-                  <div>
-                    <label class="block text-[11px] font-bold text-slate-700 mb-1">
-                      Código SKU Manual
-                    </label>
-                    <input
-                      v-model="manualProductCode"
-                      type="text"
-                      placeholder="Ej. OP-BLS-001 (o deja vacío para auto)"
-                      class="w-full px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-opalo-500 font-mono text-xs bg-slate-50/70"
-                    />
-                  </div>
-                  <div>
-                    <label class="block text-[11px] font-bold text-slate-700 mb-1">
-                      Código de Barras Manual (Opcional)
-                    </label>
-                    <div class="flex gap-1.5">
-                      <input
-                        v-model="manualProductBarcode"
-                        type="text"
-                        placeholder="Escanea o escribe el código de barras"
-                        class="flex-1 px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-opalo-500 font-mono text-xs bg-slate-50/70"
-                      />
-                      <button
-                        type="button"
-                        @click="applyManualCodesToVariants"
-                        title="Aplicar estos códigos a la tabla de variantes"
-                        class="px-3 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-[11px] font-bold transition cursor-pointer shrink-0"
-                      >
-                        Aplicar
-                      </button>
-                    </div>
-                  </div>
-                  <p class="sm:col-span-2 text-[10px] text-slate-500">
-                    💡 Si hay varias tallas/colores, al presionar <strong>Aplicar</strong> se asignará el código base a cada variante (puedes editar cada SKU y código de barras por fila en la sección 3).
-                  </p>
-                </div>
-              </div>
-
-              <!-- Proveedor (Opcional) -->
-              <div>
-                <label class="block text-xs font-bold text-slate-700 mb-1">
-                  Proveedor / Distribuidor (Opcional)
-                </label>
-                <select 
-                  v-model="newProductData.proveedor_id"
-                  @change="onSupplierChange"
-                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-opalo-500 text-xs font-semibold text-slate-700 bg-white cursor-pointer"
-                >
-                  <option :value="null">Sin proveedor asignado</option>
-                  <option v-for="sup in suppliersList" :key="sup.id" :value="sup.id">
-                    {{ sup.nombre_empresa }} ({{ sup.ciudad || 'Honduras' }})
-                  </option>
-                </select>
-                <p v-if="currentSupplier && currentSupplierCategories.length > 0" class="text-[10px] text-slate-500 mt-1 truncate">
-                  <span class="font-bold text-slate-700">Líneas de suministro:</span> {{ currentSupplier.categoria_suministro }}
-                </p>
               </div>
 
               <!-- Categoría -->
@@ -645,7 +576,7 @@
                       :disabled="!newCategoryInput.trim() || isSavingCategory"
                       class="px-3 py-1.5 bg-opalo-600 hover:bg-opalo-700 disabled:opacity-50 text-white rounded-lg text-xs font-bold transition cursor-pointer shrink-0"
                     >
-                      Guardar y Usar
+                      Guardar
                     </button>
                   </div>
                   <p v-if="quickCategoryError" class="text-[10px] text-rose-600 font-bold">
@@ -672,12 +603,10 @@
                 </select>
 
                 <!-- Sugerencias rápidas de categorías del proveedor seleccionado -->
-                <div v-if="currentSupplier && currentSupplierCategories.length > 0" class="mt-2 p-2.5 bg-slate-50/90 rounded-xl border border-slate-200 space-y-1.5">
-                  <div class="flex items-center justify-between text-[11px]">
-                    <span class="font-bold text-slate-700 flex items-center gap-1">
-                      <span>🏷️</span> Categoría(s) del proveedor:
-                    </span>
-                    <span class="text-[10px] text-opalo-600 font-semibold">Clic para asignar</span>
+                <div v-if="currentSupplier && currentSupplierCategories.length > 0" class="mt-2 p-2 bg-white rounded-xl border border-slate-200 space-y-1">
+                  <div class="flex items-center justify-between text-[10px]">
+                    <span class="font-bold text-slate-600">🏷️ Sugeridas del proveedor:</span>
+                    <span class="text-opalo-600 font-semibold">Clic para asignar</span>
                   </div>
                   <div class="flex flex-wrap gap-1.5">
                     <button 
@@ -685,780 +614,622 @@
                       v-for="supCat in currentSupplierCategories"
                       :key="supCat"
                       @click="applySupplierCategory(supCat)"
-                      class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold border transition cursor-pointer"
+                      class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-bold border transition cursor-pointer"
                       :class="isCategoryActive(supCat) 
                         ? 'bg-opalo-600 text-white border-opalo-600 shadow-xs' 
-                        : 'bg-white text-slate-700 border-slate-200 hover:border-opalo-300 hover:text-opalo-600 hover:bg-opalo-50/50'"
+                        : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-opalo-300 hover:text-opalo-600'"
                     >
                       <span>{{ supCat }}</span>
                       <span v-if="isCategoryActive(supCat)" class="text-[10px]">✓</span>
-                      <span v-else-if="!findCategoryByName(supCat)" class="text-[9px] bg-rose-100 text-rose-700 px-1 py-0.5 rounded font-extrabold">+ Agregar</span>
+                      <span v-else-if="!findCategoryByName(supCat)" class="text-[9px] bg-rose-100 text-rose-700 px-1 rounded font-extrabold">+</span>
                     </button>
                   </div>
                 </div>
               </div>
 
-              <!-- Precio Costo, Precio Base y Tasa de Impuesto (ISV) -->
-              <div class="sm:col-span-2 grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <!-- Precio Costo -->
-                <div>
-                  <label class="block text-xs font-bold text-slate-700 mb-1 flex items-center justify-between">
-                    <span class="flex items-center gap-1.5">
-                      <span>🏷️</span>
-                      <span>Precio Costo *</span>
-                    </span>
-                    <span class="text-[10px] text-slate-400 font-normal">Compra</span>
-                  </label>
-                  <div class="relative">
-                    <span class="absolute left-3.5 top-1/2 -translate-y-1/2 font-black text-slate-500 text-xs">
-                      L.
-                    </span>
-                    <input 
-                      v-model.number="newProductData.precio_costo"
-                      @input="syncBaseCostToVariants"
-                      type="number" 
-                      step="0.01"
-                      min="0"
-                      required 
-                      placeholder="180.00"
-                      class="w-full pl-8 pr-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-opalo-500 text-xs font-black font-mono transition bg-white"
-                    />
-                  </div>
-                </div>
-
-                <!-- Precio Base Venta -->
-                <div>
-                  <label class="block text-xs font-bold text-slate-700 mb-1 flex items-center justify-between">
-                    <span class="flex items-center gap-1.5">
-                      <span>💰</span>
-                      <span>Precio Venta *</span>
-                    </span>
-                    <span class="text-[10px] text-opalo-600 font-semibold">Público</span>
-                  </label>
-                  <div class="relative">
-                    <span class="absolute left-3.5 top-1/2 -translate-y-1/2 font-black text-opalo-600 text-xs">
-                      L.
-                    </span>
-                    <input 
-                      v-model.number="newProductData.precio_base"
-                      @input="syncBasePriceToVariants"
-                      type="number" 
-                      step="0.01"
-                      min="0"
-                      required 
-                      placeholder="350.00"
-                      class="w-full pl-8 pr-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-opalo-500 text-xs font-black font-mono transition bg-white"
-                    />
-                  </div>
-                </div>
-
-                <!-- Tasa de Impuesto (ISV 15%, 18% o Exento) -->
-                <div>
-                  <label class="block text-xs font-bold text-slate-700 mb-1 flex items-center justify-between">
-                    <span class="flex items-center gap-1.5">
-                      <span>🏛️</span>
-                      <span>Impuesto (ISV) *</span>
-                    </span>
-                    <span class="text-[10px] font-bold" :class="newProductData.tipo_impuesto === 'ISV_18' ? 'text-purple-600' : 'text-slate-400'">SAR</span>
-                  </label>
-                  <select 
-                    v-model="newProductData.tipo_impuesto"
-                    class="w-full px-3 py-2.5 rounded-xl border focus:outline-none focus:ring-2 text-xs font-bold bg-white cursor-pointer transition"
-                    :class="newProductData.tipo_impuesto === 'ISV_18' ? 'border-purple-300 text-purple-700 focus:ring-purple-500 bg-purple-50/20' : 'border-slate-200 text-slate-700 focus:ring-opalo-500'"
-                  >
-                    <option value="ISV_15">ISV 15% (General)</option>
-                    <option value="ISV_18">ISV 18% (Especial SAR)</option>
-                    <option value="EXENTO">Exento (0% ISV)</option>
-                  </select>
-                </div>
-              </div>
-
-              <!-- Unidades en Stock (Manual) y Stock Mínimo -->
-              <div class="sm:col-span-2 bg-white p-3.5 rounded-xl border border-slate-200 space-y-3">
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <p class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-                      <span>📦</span>
-                      <span>Unidades en Stock (Manual)</span>
-                    </p>
-                    <p class="text-[11px] text-slate-400">
-                      Ingresa manualmente cuántas unidades iniciales entran a inventario (también puedes ajustar por fila abajo)
-                    </p>
-                  </div>
-
-                  <div class="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200">
-                    <button
-                      type="button"
-                      @click="setManualStockMode('PER_VARIANT')"
-                      class="px-3 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer"
-                      :class="manualStockMode === 'PER_VARIANT'
-                        ? 'bg-emerald-600 text-white shadow-xs'
-                        : 'text-slate-500 hover:text-slate-800'"
-                    >
-                      Por cada variante
-                    </button>
-                    <button
-                      type="button"
-                      @click="setManualStockMode('TOTAL')"
-                      class="px-3 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer"
-                      :class="manualStockMode === 'TOTAL'
-                        ? 'bg-emerald-600 text-white shadow-xs'
-                        : 'text-slate-500 hover:text-slate-800'"
-                    >
-                      Total a repartir
-                    </button>
-                  </div>
-                </div>
-
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1 border-t border-slate-100 items-end">
-                  <div>
-                    <label class="block text-[11px] font-bold text-slate-700 mb-1">
-                      {{ manualStockMode === 'TOTAL' ? 'Total Unidades en Stock *' : 'Unidades en Stock por Variante *' }}
-                    </label>
-                    <input
-                      v-model.number="manualStockUnits"
-                      @input="syncManualStockToVariants"
-                      type="number"
-                      min="0"
-                      step="1"
-                      placeholder="Ej. 10"
-                      class="w-full px-3 py-2 rounded-xl border border-emerald-200 focus:outline-none focus:ring-2 focus:ring-emerald-500 font-mono font-black text-xs bg-emerald-50/40 text-emerald-900"
-                    />
-                  </div>
-
-                  <div>
-                    <label class="block text-[11px] font-bold text-slate-700 mb-1">
-                      Stock Mínimo (Alerta)
-                    </label>
-                    <input
-                      v-model.number="manualStockMinimo"
-                      @input="syncManualMinStockToVariants"
-                      type="number"
-                      min="0"
-                      step="1"
-                      placeholder="3"
-                      class="w-full px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-opalo-500 font-mono font-bold text-xs bg-slate-50/70"
-                    />
-                  </div>
-
-                  <div class="flex items-center gap-2">
-                    <button
-                      type="button"
-                      @click="applyManualStockNow"
-                      class="flex-1 px-3 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-[11px] font-bold transition cursor-pointer"
-                    >
-                      🔄 Aplicar ({{ calculatedTotalNewStock }} uds)
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              <!-- OPCIÓN: PRECIO VENTA YA CONTIENE EL ISV (15%) -->
-              <div class="sm:col-span-2 p-3.5 rounded-2xl border transition-all"
-                :class="newProductData.precio_incluye_isv ? 'bg-sky-50/70 border-sky-200' : 'bg-slate-50 border-slate-200'"
-              >
-                <div class="flex items-center justify-between">
-                  <label class="flex items-center gap-3 cursor-pointer select-none">
-                    <input 
-                      type="checkbox" 
-                      v-model="newProductData.precio_incluye_isv"
-                      class="w-5 h-5 rounded-lg text-sky-600 focus:ring-sky-500 border-slate-300 cursor-pointer transition"
-                    />
-                    <div>
-                      <div class="flex items-center gap-1.5">
-                        <span class="text-sm">🧾</span>
-                        <span class="text-xs font-black text-slate-800">
-                          El Precio Venta ya contiene el ISV (15%)
-                        </span>
-                      </div>
-                      <p class="text-[11px] text-slate-500 mt-0.5">
-                        {{ newProductData.precio_incluye_isv 
-                          ? 'El precio de venta ingresado es el precio final que paga la clienta en caja (el sistema desglosa automáticamente la base gravable y el 15% de ISV para la factura).' 
-                          : 'El precio de venta ingresado es subtotal antes de impuesto (el sistema sumará el 15% de ISV adicional al cobrar en caja).' 
-                        }}
-                      </p>
-                    </div>
-                  </label>
-                  <span 
-                    class="text-[10px] font-black uppercase px-2.5 py-1 rounded-full shrink-0 ml-2 shadow-xs transition"
-                    :class="newProductData.precio_incluye_isv ? 'bg-sky-600 text-white' : 'bg-slate-200 text-slate-700'"
-                  >
-                    {{ newProductData.precio_incluye_isv ? '✓ ISV Incluido' : '+ ISV en Caja' }}
-                  </span>
-                </div>
-
-                <!-- Desglose Fiscal en Tiempo Real -->
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 mt-2.5 pt-2.5 border-t" :class="newProductData.precio_incluye_isv ? 'border-sky-200/70' : 'border-slate-200'">
-                  <div class="bg-white/95 p-2 rounded-xl border border-slate-200/60 shadow-2xs">
-                    <p class="text-[10px] text-slate-400 font-bold uppercase">Subtotal Neto (Base)</p>
-                    <p class="text-xs font-black font-mono text-slate-800">
-                      L. {{ breakdownTax.subtotal.toFixed(2) }}
-                    </p>
-                    <p class="text-[9px] text-slate-400">Base gravable del producto</p>
-                  </div>
-                  <div class="bg-white/95 p-2 rounded-xl border border-slate-200/60 shadow-2xs">
-                    <p class="text-[10px] text-slate-400 font-bold uppercase">ISV (15% SAR)</p>
-                    <p class="text-xs font-black font-mono text-sky-700">
-                      L. {{ breakdownTax.taxAmount.toFixed(2) }}
-                    </p>
-                    <p class="text-[9px] text-slate-400">{{ newProductData.precio_incluye_isv ? 'Ya incluido en el precio' : 'Se cobrará extra en caja' }}</p>
-                  </div>
-                  <div class="bg-white/95 p-2 rounded-xl border border-slate-200/60 shadow-2xs">
-                    <p class="text-[10px] text-slate-400 font-bold uppercase">Total Cobro al Cliente</p>
-                    <p class="text-xs font-black font-mono text-slate-900">
-                      L. {{ breakdownTax.finalPrice.toFixed(2) }}
-                    </p>
-                    <p class="text-[9px] text-slate-400">Total a pagar en POS</p>
-                  </div>
-                </div>
-              </div>
-
-              <!-- OPCIÓN DE DESCUENTO / OFERTA PROMOCIONAL -->
-              <div class="sm:col-span-2 p-3.5 bg-rose-50/40 rounded-2xl border border-rose-200/80 space-y-3">
-                <div class="flex items-center justify-between">
-                  <div class="flex items-center space-x-2.5">
-                    <span class="text-xl">🏷️</span>
-                    <div>
-                      <p class="text-xs font-bold text-slate-800">¿Deseas aplicar descuento promocional a este producto?</p>
-                      <p class="text-[11px] text-slate-500">Aplica un porcentaje o precio de oferta especial en el POS y catálogo</p>
-                    </div>
-                  </div>
-                  <label class="relative inline-flex items-center cursor-pointer">
-                    <input 
-                      type="checkbox" 
-                      v-model="newProductData.aplica_descuento" 
-                      @change="onDiscountToggle"
-                      class="sr-only peer"
-                    />
-                    <div class="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-rose-600"></div>
-                  </label>
-                </div>
-
-                <!-- Campos de Descuento cuando el Switch está Activo -->
-                <div v-if="newProductData.aplica_descuento" class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2.5 border-t border-rose-200/60">
-                  <!-- Porcentaje de Descuento -->
-                  <div>
-                    <label class="block text-[11px] font-bold text-slate-700 mb-1">
-                      Porcentaje de Descuento (%)
-                    </label>
-                    <div class="relative">
-                      <input 
-                        v-model.number="newProductData.descuento_porcentaje"
-                        @input="onDiscountPctChange"
-                        type="number" 
-                        min="0" 
-                        max="99" 
-                        step="1"
-                        placeholder="10"
-                        class="w-full pl-3 pr-8 py-2 rounded-xl border border-rose-200 focus:outline-none focus:ring-2 focus:ring-rose-500 font-mono font-black text-xs bg-white text-rose-700"
-                      />
-                      <span class="absolute right-3 top-1/2 -translate-y-1/2 font-bold text-rose-500 text-xs">%</span>
-                    </div>
-                  </div>
-
-                  <!-- Botones Rápidos de Descuento -->
-                  <div>
-                    <label class="block text-[11px] font-bold text-slate-700 mb-1">
-                      Descuentos Rápidos
-                    </label>
-                    <div class="flex items-center gap-1.5">
-                      <button 
-                        type="button" 
-                        v-for="pct in [10, 15, 20, 30, 50]" 
-                        :key="pct"
-                        @click="setQuickDiscount(pct)"
-                        class="flex-1 py-1.5 rounded-lg text-[10px] font-extrabold transition cursor-pointer border"
-                        :class="newProductData.descuento_porcentaje === pct ? 'bg-rose-600 text-white border-rose-600 shadow-xs' : 'bg-white text-slate-700 border-slate-200 hover:bg-rose-50'"
-                      >
-                        {{ pct }}%
-                      </button>
-                    </div>
-                  </div>
-
-                  <!-- Precio Final con Descuento -->
-                  <div>
-                    <label class="block text-[11px] font-bold text-slate-700 mb-1">
-                      Precio con Descuento (Cobro POS)
-                    </label>
-                    <div class="px-3 py-2 rounded-xl bg-white border border-rose-300 flex items-center justify-between font-mono shadow-2xs">
-                      <div>
-                        <span class="text-xs font-black text-rose-600">
-                          L. {{ effectiveSalePrice.toFixed(2) }}
-                        </span>
-                        <span v-if="newProductData.descuento_porcentaje > 0" class="ml-1 text-[10px] font-bold text-rose-500">
-                          ({{ newProductData.descuento_porcentaje }}% OFF)
-                        </span>
-                      </div>
-                      <span v-if="newProductData.descuento_porcentaje > 0" class="text-[10px] text-slate-400 line-through">
-                        L. {{ Number(newProductData.precio_base || 0).toFixed(2) }}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <!-- PANEL INTELIGENTE DE CÁLCULO DE GANANCIA ESPERADA -->
-              <div class="sm:col-span-2 p-3.5 rounded-2xl border transition-all"
-                :class="unitExpectedProfit >= 0 ? 'bg-gradient-to-r from-emerald-50/70 via-teal-50/40 to-slate-50 border-emerald-200/80' : 'bg-rose-50 border-rose-200 text-rose-800'"
-              >
-                <div class="flex items-center justify-between mb-2">
-                  <div class="flex items-center gap-2">
-                    <span class="text-base">{{ unitExpectedProfit >= 0 ? '📈' : '⚠️' }}</span>
-                    <span class="text-xs font-black uppercase tracking-wider" :class="unitExpectedProfit >= 0 ? 'text-emerald-900' : 'text-rose-900'">
-                      Análisis de Rentabilidad y Ganancia Esperada {{ newProductData.aplica_descuento && newProductData.descuento_porcentaje > 0 ? '(Con Descuento Aplicado)' : '' }}
-                    </span>
-                  </div>
-                  <span 
-                    class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full"
-                    :class="unitExpectedProfit > 0 ? 'bg-emerald-600 text-white' : unitExpectedProfit === 0 ? 'bg-amber-500 text-white' : 'bg-rose-600 text-white'"
-                  >
-                    {{ unitExpectedProfit > 0 ? `+${profitMarkupPercent.toFixed(1)}% Margen sobre Costo` : unitExpectedProfit === 0 ? 'Sin Margen (0%)' : '¡Pérdida por unidad!' }}
-                  </span>
-                </div>
-
-                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
-                  <div class="bg-white/90 p-2.5 rounded-xl border border-slate-200/60 shadow-2xs">
-                    <p class="text-[10px] text-slate-400 font-bold uppercase">
-                      {{ newProductData.precio_incluye_isv ? 'Ganancia Neta / Unidad' : 'Ganancia / Unidad' }}
-                    </p>
-                    <p class="text-sm font-black font-mono" :class="unitExpectedProfit >= 0 ? 'text-emerald-700' : 'text-rose-600'">
-                      L. {{ unitExpectedProfit.toFixed(2) }}
-                    </p>
-                    <p class="text-[9px] text-slate-400">
-                      {{ newProductData.precio_incluye_isv 
-                        ? `Neto (L. ${breakdownTax.subtotal.toFixed(2)}) - Costo (L. ${Number(newProductData.precio_costo || 0).toFixed(2)})` 
-                        : `${newProductData.aplica_descuento && newProductData.descuento_porcentaje > 0 ? 'Venta Promo' : 'Venta'} (L. ${effectiveSalePrice.toFixed(2)}) - Costo (L. ${Number(newProductData.precio_costo || 0).toFixed(2)})` 
-                      }}
-                    </p>
-                  </div>
-
-                  <div class="bg-white/90 p-2.5 rounded-xl border border-slate-200/60 shadow-2xs">
-                    <p class="text-[10px] text-slate-400 font-bold uppercase">Margen Comercial</p>
-                    <p class="text-sm font-black text-slate-800 font-mono">
-                      {{ profitMarginPercent.toFixed(1) }}%
-                    </p>
-                    <p class="text-[9px] text-slate-400">% ganancia sobre ingreso neto</p>
-                  </div>
-
-                  <div class="bg-white/90 p-2.5 rounded-xl border border-slate-200/60 shadow-2xs">
-                    <p class="text-[10px] text-slate-400 font-bold uppercase">Inversión en Lote</p>
-                    <p class="text-sm font-black text-slate-700 font-mono">
-                      L. {{ totalBatchInvestment.toFixed(2) }}
-                    </p>
-                    <p class="text-[9px] text-slate-400">{{ calculatedTotalNewStock }} unidades en stock</p>
-                  </div>
-
-                  <div class="bg-white/90 p-2.5 rounded-xl border border-emerald-300 shadow-xs">
-                    <p class="text-[10px] text-emerald-800 font-extrabold uppercase">Ganancia Proyectada</p>
-                    <p class="text-sm font-black text-emerald-700 font-mono">
-                      L. {{ totalExpectedBatchProfit.toFixed(2) }}
-                    </p>
-                    <p class="text-[9px] text-emerald-600 font-medium">Al vender el 100% del stock</p>
-                  </div>
-                </div>
-
-                <div v-if="newProductData.precio_incluye_isv && Number(newProductData.precio_base) > 0" class="mt-2.5 pt-2 border-t border-emerald-200/60 text-[10px] text-slate-600 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
-                  <span>💡 <strong>Nota SAR:</strong> El precio ya incluye L. {{ breakdownTax.taxAmount.toFixed(2) }} de ISV (15%) por prenda para declaración fiscal.</span>
-                  <span class="font-bold text-slate-700">Ganancia bruta s/deducir ISV: L. {{ (effectiveSalePrice - Number(newProductData.precio_costo || 0)).toFixed(2) }}</span>
-                </div>
-
-                <!-- Desglose de Rentabilidad y Ganancia Esperada por Variante según Unidades en Stock -->
-                <div v-if="newProductData.variantes.length > 0" class="mt-3 pt-3 border-t border-emerald-200/70 space-y-2">
-                  <div class="flex items-center justify-between">
-                    <p class="text-[11px] font-black uppercase tracking-wider text-emerald-900 flex items-center gap-1.5">
-                      <span>📊</span>
-                      <span>Rentabilidad de Unidades en Stock por Variante</span>
-                    </p>
-                    <span class="text-[10px] font-bold text-emerald-700 bg-white/80 px-2 py-0.5 rounded-full border border-emerald-200">
-                      {{ newProductData.variantes.length }} variante(s) • {{ calculatedTotalNewStock }} uds
-                    </span>
-                  </div>
-
-                  <div class="overflow-x-auto rounded-xl border border-emerald-200/70 bg-white/95">
-                    <table class="w-full text-left text-[11px] border-collapse">
-                      <thead>
-                        <tr class="bg-emerald-50/70 border-b border-emerald-100 text-[9px] uppercase font-extrabold text-emerald-900">
-                          <th class="py-1.5 px-2.5">Variante</th>
-                          <th class="py-1.5 px-2.5 text-center">Stock</th>
-                          <th class="py-1.5 px-2.5 text-right">Inversión</th>
-                          <th class="py-1.5 px-2.5 text-right">Venta Total</th>
-                          <th class="py-1.5 px-2.5 text-right">Gan./Ud.</th>
-                          <th class="py-1.5 px-2.5 text-right">Rentab.</th>
-                          <th class="py-1.5 px-2.5 text-right">Ganancia Stock</th>
-                        </tr>
-                      </thead>
-                      <tbody class="divide-y divide-slate-100">
-                        <tr v-for="(v, vIdx) in newProductData.variantes" :key="'prof-' + vIdx" class="hover:bg-emerald-50/30">
-                          <td class="py-1.5 px-2.5 font-bold text-slate-800 whitespace-nowrap">
-                            {{ v.talla || 'Única' }} • {{ v.color || 'Estándar' }}
-                          </td>
-                          <td class="py-1.5 px-2.5 text-center font-mono font-black text-slate-700">
-                            {{ Number(v.stock) || 0 }}
-                          </td>
-                          <td class="py-1.5 px-2.5 text-right font-mono text-slate-600">
-                            L. {{ getVariantInvestment(v).toFixed(2) }}
-                          </td>
-                          <td class="py-1.5 px-2.5 text-right font-mono text-slate-700">
-                            L. {{ getVariantExpectedRevenue(v).toFixed(2) }}
-                          </td>
-                          <td class="py-1.5 px-2.5 text-right font-mono font-bold" :class="calculateVariantProfit(v) >= 0 ? 'text-emerald-700' : 'text-rose-600'">
-                            {{ calculateVariantProfit(v) >= 0 ? '+' : '' }}L. {{ calculateVariantProfit(v).toFixed(2) }}
-                          </td>
-                          <td class="py-1.5 px-2.5 text-right font-mono font-bold text-slate-700">
-                            {{ getVariantMarkupPercent(v).toFixed(1) }}%
-                          </td>
-                          <td class="py-1.5 px-2.5 text-right font-mono font-black" :class="calculateVariantTotalProfit(v) >= 0 ? 'text-emerald-700' : 'text-rose-600'">
-                            {{ calculateVariantTotalProfit(v) >= 0 ? '+' : '' }}L. {{ calculateVariantTotalProfit(v).toFixed(2) }}
-                          </td>
-                        </tr>
-                      </tbody>
-                      <tfoot>
-                        <tr class="bg-emerald-50/80 border-t border-emerald-200 font-black text-slate-900">
-                          <td class="py-1.5 px-2.5 text-[10px] uppercase">Total Lote</td>
-                          <td class="py-1.5 px-2.5 text-center font-mono">{{ calculatedTotalNewStock }}</td>
-                          <td class="py-1.5 px-2.5 text-right font-mono">L. {{ totalBatchInvestment.toFixed(2) }}</td>
-                          <td class="py-1.5 px-2.5 text-right font-mono">L. {{ totalBatchExpectedRevenue.toFixed(2) }}</td>
-                          <td class="py-1.5 px-2.5 text-right text-[10px] text-slate-400">—</td>
-                          <td class="py-1.5 px-2.5 text-right font-mono">{{ batchMarkupPercent.toFixed(1) }}%</td>
-                          <td class="py-1.5 px-2.5 text-right font-mono" :class="totalExpectedBatchProfit >= 0 ? 'text-emerald-700' : 'text-rose-600'">
-                            {{ totalExpectedBatchProfit >= 0 ? '+' : '' }}L. {{ totalExpectedBatchProfit.toFixed(2) }}
-                          </td>
-                        </tr>
-                      </tfoot>
-                    </table>
-                  </div>
-                </div>
+              <!-- Proveedor (Opcional) -->
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">
+                  Proveedor / Distribuidor (Opcional)
+                </label>
+                <select 
+                  v-model="newProductData.proveedor_id"
+                  @change="onSupplierChange"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-opalo-500 text-xs font-semibold text-slate-700 bg-white cursor-pointer"
+                >
+                  <option :value="null">Sin proveedor asignado</option>
+                  <option v-for="sup in suppliersList" :key="sup.id" :value="sup.id">
+                    {{ sup.nombre_empresa }} ({{ sup.ciudad || 'Honduras' }})
+                  </option>
+                </select>
+                <p v-if="currentSupplier && currentSupplierCategories.length > 0" class="text-[10px] text-slate-500 mt-1 truncate">
+                  <span class="font-bold text-slate-700">Líneas:</span> {{ currentSupplier.categoria_suministro }}
+                </p>
               </div>
 
               <!-- Descripción -->
               <div class="sm:col-span-2">
                 <label class="block text-xs font-bold text-slate-700 mb-1">
-                  Descripción Corta
+                  Descripción Corta (Opcional)
                 </label>
                 <input 
                   v-model="newProductData.descripcion"
                   type="text" 
-                  placeholder="Ej. Tela fresca de seda, acabado brillante, botones dorados..."
-                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-opalo-500 text-xs transition bg-white"
+                  placeholder="Ej. Tela fresca de seda, aroma vainilla 473ml, acabado dorado..."
+                  class="w-full px-3.5 py-2 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-opalo-500 text-xs transition bg-white"
                 />
               </div>
 
-              <!-- Fotografía del Producto (Subida de archivo o URL) -->
-              <div class="sm:col-span-2 pt-1">
+              <!-- Fotografía del Producto (Compacta) -->
+              <div class="sm:col-span-2">
                 <label class="block text-xs font-bold text-slate-700 mb-1.5 flex items-center justify-between">
                   <span class="flex items-center gap-1.5">
                     <span>📸</span>
-                    <span>Fotografía de la Prenda o Accesorio</span>
+                    <span>Fotografía del Producto (Opcional)</span>
                   </span>
-                  <span class="text-[10px] text-slate-400 font-normal">Formatos: JPG, PNG, WEBP (máx. 8 MB)</span>
+                  <span class="text-[10px] text-slate-400 font-normal">JPG, PNG, WEBP</span>
                 </label>
 
-                <!-- Si ya hay foto seleccionada o cargada -->
-                <div v-if="newProductData.imagen_url || imagePreview" class="flex items-center gap-4 p-3.5 bg-white rounded-2xl border border-rose-200 shadow-xs">
-                  <div class="w-20 h-20 rounded-xl overflow-hidden border border-slate-200 bg-slate-100 shrink-0 relative group shadow-inner">
+                <div v-if="newProductData.imagen_url || imagePreview" class="flex items-center gap-3 p-3 bg-white rounded-xl border border-rose-200">
+                  <div class="w-16 h-16 rounded-xl overflow-hidden border border-slate-200 bg-slate-100 shrink-0 relative">
                     <img 
                       :src="formatImageUrl(imagePreview || newProductData.imagen_url)" 
-                      alt="Vista previa de la prenda" 
+                      alt="Vista previa" 
                       class="w-full h-full object-cover"
                     />
-                    <div v-if="isUploadingImage" class="absolute inset-0 bg-slate-900/60 backdrop-blur-2xs flex items-center justify-center text-white text-xs font-bold">
-                      <span class="animate-spin text-lg">⏳</span>
+                    <div v-if="isUploadingImage" class="absolute inset-0 bg-slate-900/60 flex items-center justify-center text-white text-xs font-bold">
+                      ⏳
                     </div>
                   </div>
-                  <div class="space-y-1">
-                    <p class="text-xs font-black text-emerald-700 flex items-center gap-1">
-                      <span>✅</span>
-                      <span>Fotografía vinculada con éxito</span>
-                    </p>
-                    <p class="text-[10px] text-slate-400 font-mono truncate max-w-xs sm:max-w-md">
-                      {{ newProductData.imagen_url || 'Cargando archivo en servidor...' }}
-                    </p>
-                    <div class="flex items-center gap-3 pt-1">
-                      <label class="text-[11px] font-bold text-opalo-600 hover:text-opalo-700 cursor-pointer flex items-center gap-1">
-                        <span>🔄</span>
-                        <span>Cambiar archivo</span>
+                  <div class="flex-1 min-w-0 space-y-1">
+                    <p class="text-xs font-black text-emerald-700">✅ Fotografía vinculada</p>
+                    <p class="text-[10px] text-slate-400 font-mono truncate">{{ newProductData.imagen_url || 'Cargando...' }}</p>
+                    <div class="flex items-center gap-3">
+                      <label class="text-[11px] font-bold text-opalo-600 hover:underline cursor-pointer">
+                        🔄 Cambiar
                         <input type="file" accept="image/*" @change="onFileSelected" class="hidden" />
                       </label>
-                      <span class="text-slate-300">•</span>
-                      <button 
-                        type="button" 
-                        @click="removeImage"
-                        class="text-[11px] font-bold text-rose-600 hover:text-rose-700 cursor-pointer flex items-center gap-1"
-                      >
-                        <span>🗑️</span>
-                        <span>Eliminar foto</span>
+                      <button type="button" @click="removeImage" class="text-[11px] font-bold text-rose-600 hover:underline cursor-pointer">
+                        🗑️ Quitar
                       </button>
                     </div>
                   </div>
                 </div>
 
-                <!-- Si aún no hay foto: Dropzone interactivo -->
-                <div v-else class="space-y-2">
-                  <label class="flex flex-col items-center justify-center p-6 border-2 border-dashed border-rose-200 hover:border-opalo-500 rounded-2xl cursor-pointer bg-rose-50/30 hover:bg-rose-50/60 transition group text-center">
-                    <div class="w-12 h-12 rounded-2xl bg-white text-opalo-600 flex items-center justify-center shadow-xs text-2xl mb-2 group-hover:scale-110 transition border border-rose-100">
-                      📷
-                    </div>
-                    <p class="text-xs font-bold text-slate-800">
-                      Haz clic para seleccionar la fotografía de la prenda
-                    </p>
-                    <p class="text-[10px] text-slate-400 mt-0.5">
-                      Sube una imagen desde tu computadora o toma una foto desde tu cámara
-                    </p>
-                    <input 
-                      type="file" 
-                      accept="image/*" 
-                      @change="onFileSelected" 
-                      class="hidden" 
-                    />
+                <div v-else class="flex flex-col sm:flex-row gap-2">
+                  <label class="px-4 py-2.5 border-2 border-dashed border-rose-200 hover:border-opalo-500 rounded-xl cursor-pointer bg-rose-50/30 hover:bg-rose-50/60 transition flex items-center justify-center gap-2 text-xs font-bold text-slate-700 shrink-0">
+                    <span>📷</span>
+                    <span>Subir Foto</span>
+                    <input type="file" accept="image/*" @change="onFileSelected" class="hidden" />
                   </label>
+                  <input 
+                    v-model="newProductData.imagen_url"
+                    type="url" 
+                    placeholder="O pega enlace web de imagen (https://...)"
+                    class="flex-1 px-3.5 py-2 rounded-xl border border-slate-200 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-opalo-500"
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
 
-                  <!-- Campo alternativo: Enlace Web directo -->
-                  <div class="flex items-center gap-2">
-                    <input 
-                      v-model="newProductData.imagen_url"
-                      type="url" 
-                      placeholder="O pega directamente un enlace web de imagen (https://...)"
-                      class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-opalo-500"
+          <!-- =============================================================== -->
+          <!-- PASO 2: CÓDIGO DEL PRODUCTO (MANUAL / AUTO) Y CANTIDAD EN STOCK -->
+          <!-- =============================================================== -->
+          <div class="bg-sky-50/50 p-4 rounded-2xl border border-sky-200/80 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 class="text-xs font-black uppercase tracking-wider text-slate-800 flex items-center gap-2">
+                  <span class="w-5 h-5 rounded-full bg-sky-600 text-white inline-flex items-center justify-center text-[10px]">2</span>
+                  <span>Código del Producto y Cantidad en Stock</span>
+                </h3>
+                <p class="text-[11px] text-slate-500 mt-0.5">
+                  {{ productEntryMode === 'SIMPLE' 
+                    ? 'Ingresa directamente el código (manual o escaneado) y las unidades disponibles.' 
+                    : 'Define tallas, colores, códigos y existencias para cada variante.' }}
+                </p>
+              </div>
+
+              <!-- Selector Producto Simple vs Con Variantes -->
+              <div class="inline-flex rounded-xl bg-white p-1 border border-slate-200 shadow-2xs">
+                <button
+                  type="button"
+                  @click="switchProductEntryMode('SIMPLE')"
+                  class="px-3 py-1.5 rounded-lg text-[11px] font-extrabold transition cursor-pointer"
+                  :class="productEntryMode === 'SIMPLE'
+                    ? 'bg-sky-600 text-white shadow-xs'
+                    : 'text-slate-600 hover:bg-slate-100'"
+                >
+                  📦 Producto Único
+                </button>
+                <button
+                  type="button"
+                  @click="switchProductEntryMode('VARIANTS')"
+                  class="px-3 py-1.5 rounded-lg text-[11px] font-extrabold transition cursor-pointer"
+                  :class="productEntryMode === 'VARIANTS'
+                    ? 'bg-slate-900 text-white shadow-xs'
+                    : 'text-slate-600 hover:bg-slate-100'"
+                >
+                  🎨 Tallas / Colores ({{ newProductData.variantes.length }})
+                </button>
+              </div>
+            </div>
+
+            <!-- MODO A: PRODUCTO ÚNICO (SUPER FÁCIL Y DIRECTO) -->
+            <div v-if="productEntryMode === 'SIMPLE' && newProductData.variantes[0]" class="bg-white p-4 rounded-2xl border border-sky-200/80 space-y-3 shadow-2xs">
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+                <!-- Código Manual / SKU -->
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-700 mb-1 flex items-center justify-between">
+                    <span>🔖 Código / SKU</span>
+                    <button
+                      type="button"
+                      @click="generateSkuForVariant(newProductData.variantes[0])"
+                      class="text-[10px] font-extrabold text-sky-600 hover:underline cursor-pointer"
+                      title="Generar SKU automático"
+                    >
+                      ⚡ Auto
+                    </button>
+                  </label>
+                  <input
+                    v-model="newProductData.variantes[0].sku"
+                    type="text"
+                    placeholder="Manual o vacío = Auto"
+                    class="w-full px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-sky-500 font-mono text-xs bg-slate-50/70"
+                  />
+                </div>
+
+                <!-- Código de Barras Manual -->
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-700 mb-1 flex items-center justify-between">
+                    <span>🏷️ Código de Barras</span>
+                    <button
+                      type="button"
+                      @click="generateBarcodeForVariant(newProductData.variantes[0])"
+                      class="text-[10px] font-extrabold text-sky-600 hover:underline cursor-pointer"
+                      title="Generar código de barras automático"
+                    >
+                      ⚡ Auto
+                    </button>
+                  </label>
+                  <input
+                    v-model="newProductData.variantes[0].codigo_barras"
+                    type="text"
+                    placeholder="Escanea o escribe código"
+                    class="w-full px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-sky-500 font-mono text-xs bg-slate-50/70"
+                  />
+                </div>
+
+                <!-- Cantidad en Stock (Manual con +/-) -->
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-700 mb-1">
+                    📦 Cantidad en Stock *
+                  </label>
+                  <div class="flex items-center rounded-xl border border-emerald-300 bg-emerald-50/40 overflow-hidden">
+                    <button
+                      type="button"
+                      @click="newProductData.variantes[0].stock = Math.max(0, (Number(newProductData.variantes[0].stock) || 0) - 1)"
+                      class="px-3 py-2 text-sm font-black text-emerald-800 hover:bg-emerald-100 cursor-pointer transition"
+                    >
+                      −
+                    </button>
+                    <input
+                      v-model.number="newProductData.variantes[0].stock"
+                      type="number"
+                      min="0"
+                      step="1"
+                      required
+                      class="w-full py-2 text-center font-mono font-black text-sm text-emerald-900 bg-transparent focus:outline-none"
                     />
+                    <button
+                      type="button"
+                      @click="newProductData.variantes[0].stock = (Number(newProductData.variantes[0].stock) || 0) + 1"
+                      class="px-3 py-2 text-sm font-black text-emerald-800 hover:bg-emerald-100 cursor-pointer transition"
+                    >
+                      +
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Stock Mínimo -->
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-700 mb-1">
+                    🔔 Stock Mínimo (Alerta)
+                  </label>
+                  <input
+                    v-model.number="newProductData.variantes[0].stock_minimo"
+                    type="number"
+                    min="0"
+                    step="1"
+                    required
+                    class="w-full px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-sky-500 font-mono font-bold text-xs text-center bg-slate-50/70"
+                  />
+                </div>
+              </div>
+
+              <p class="text-[10px] text-slate-500">
+                💡 Si dejas el SKU vacío, el sistema asignará uno automáticamente al guardar. Si el producto tiene varias tallas o colores, cambia arriba a <strong>🎨 Tallas / Colores</strong>.
+              </p>
+            </div>
+
+            <!-- MODO B: CON VARIANTES (TALLAS Y COLORES) -->
+            <div v-else class="space-y-4">
+              <!-- Barra rápida para asignar códigos y stock manualmente a las variantes -->
+              <div class="bg-white p-3.5 rounded-xl border border-slate-200 space-y-3">
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 items-end">
+                  <div>
+                    <label class="block text-[10px] font-bold text-slate-600 mb-1">SKU Base (Opcional)</label>
+                    <input
+                      v-model="manualProductCode"
+                      type="text"
+                      placeholder="Ej. OP-BLS-01"
+                      class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 font-mono text-xs bg-slate-50/70"
+                    />
+                  </div>
+                  <div>
+                    <label class="block text-[10px] font-bold text-slate-600 mb-1">Cód. Barras Base</label>
+                    <input
+                      v-model="manualProductBarcode"
+                      type="text"
+                      placeholder="Escanea o escribe"
+                      class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 font-mono text-xs bg-slate-50/70"
+                    />
+                  </div>
+                  <div>
+                    <label class="block text-[10px] font-bold text-slate-600 mb-1">
+                      {{ manualStockMode === 'TOTAL' ? 'Total a repartir' : 'Cant. por variante' }}
+                    </label>
+                    <input
+                      v-model.number="manualStockUnits"
+                      type="number"
+                      min="0"
+                      step="1"
+                      class="w-full px-2.5 py-1.5 rounded-lg border border-emerald-200 font-mono font-black text-xs bg-emerald-50/40 text-emerald-900"
+                    />
+                  </div>
+                  <div>
+                    <label class="block text-[10px] font-bold text-slate-600 mb-1">Stock Mínimo</label>
+                    <input
+                      v-model.number="manualStockMinimo"
+                      type="number"
+                      min="0"
+                      step="1"
+                      class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 font-mono text-xs"
+                    />
+                  </div>
+                  <div class="flex gap-1.5">
+                    <button
+                      type="button"
+                      @click="applyBatchCodesAndStock"
+                      class="flex-1 px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-[11px] font-bold transition cursor-pointer"
+                    >
+                      ⚡ Aplicar a todas
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Selector Rápido de Tallas y Colores -->
+                <div class="pt-2 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <p class="text-[10px] font-bold text-slate-500 uppercase mb-1.5">Tallas:</p>
+                    <div class="flex flex-wrap gap-1.5">
+                      <button
+                        v-for="t in presetSizes"
+                        :key="t"
+                        type="button"
+                        @click="toggleSelectedSize(t)"
+                        class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition border cursor-pointer"
+                        :class="selectedSizes.includes(t) 
+                          ? 'bg-opalo-600 text-white border-opalo-600 shadow-xs' 
+                          : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'"
+                      >
+                        {{ t }}
+                      </button>
+                    </div>
+                  </div>
+
+                  <div>
+                    <p class="text-[10px] font-bold text-slate-500 uppercase mb-1.5">Colores:</p>
+                    <div class="flex flex-wrap gap-1.5">
+                      <button
+                        v-for="c in presetColors"
+                        :key="c"
+                        type="button"
+                        @click="toggleSelectedColor(c)"
+                        class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition border cursor-pointer"
+                        :class="selectedColors.includes(c) 
+                          ? 'bg-slate-900 text-white border-slate-900 shadow-xs' 
+                          : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'"
+                      >
+                        {{ c }}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                  <div class="flex items-center gap-2">
+                    <button
+                      type="button"
+                      @click="generateVariantMatrix"
+                      class="px-3.5 py-1.5 bg-opalo-600 hover:bg-opalo-700 text-white rounded-xl text-[11px] font-black transition cursor-pointer flex items-center gap-1"
+                    >
+                      <span>⚡</span>
+                      <span>Generar Matriz ({{ selectedSizes.length }} × {{ selectedColors.length }})</span>
+                    </button>
+                    <button
+                      type="button"
+                      @click="addSingleVariant"
+                      class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-[11px] font-bold transition cursor-pointer"
+                    >
+                      + Fila Individual
+                    </button>
+                  </div>
+                  <span class="text-[11px] font-extrabold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-200">
+                    Total Stock: {{ calculatedTotalNewStock }} uds
+                  </span>
+                </div>
+              </div>
+
+              <!-- Tabla Ordenada de Variantes -->
+              <div class="overflow-x-auto border border-slate-200 rounded-2xl bg-white">
+                <table class="w-full text-left text-xs border-collapse">
+                  <thead>
+                    <tr class="bg-slate-50 border-b border-slate-200 text-[10px] uppercase font-extrabold text-slate-500">
+                      <th class="py-2.5 px-3">Talla</th>
+                      <th class="py-2.5 px-3">Color</th>
+                      <th class="py-2.5 px-3">Cantidad</th>
+                      <th class="py-2.5 px-3">Mín.</th>
+                      <th class="py-2.5 px-3">Código / SKU</th>
+                      <th class="py-2.5 px-3">Código Barras</th>
+                      <th class="py-2.5 px-3">Costo (L.)</th>
+                      <th class="py-2.5 px-3">Venta (L.)</th>
+                      <th class="py-2.5 px-3 text-right">Quitar</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100">
+                    <tr v-for="(v, idx) in newProductData.variantes" :key="idx" class="hover:bg-slate-50/50">
+                      <td class="py-2 px-3">
+                        <input v-model="v.talla" type="text" required class="w-16 px-2 py-1 rounded-lg border border-slate-200 font-bold text-center text-xs" />
+                      </td>
+                      <td class="py-2 px-3">
+                        <input v-model="v.color" type="text" required class="w-20 px-2 py-1 rounded-lg border border-slate-200 text-xs" />
+                      </td>
+                      <td class="py-2 px-3">
+                        <input v-model.number="v.stock" type="number" min="0" required class="w-16 px-2 py-1 rounded-lg border border-emerald-200 text-center font-black text-xs bg-emerald-50/40 text-emerald-800" />
+                      </td>
+                      <td class="py-2 px-3">
+                        <input v-model.number="v.stock_minimo" type="number" min="0" required class="w-12 px-2 py-1 rounded-lg border border-slate-200 text-center text-xs" />
+                      </td>
+                      <td class="py-2 px-3">
+                        <input v-model="v.sku" type="text" placeholder="Auto" class="w-28 px-2 py-1 rounded-lg border border-slate-200 font-mono text-[11px]" />
+                      </td>
+                      <td class="py-2 px-3">
+                        <div class="flex items-center gap-1">
+                          <input v-model="v.codigo_barras" type="text" placeholder="Manual o auto" class="w-28 px-2 py-1 rounded-lg border border-slate-200 font-mono text-[11px]" />
+                          <button type="button" @click="generateBarcodeForVariant(v)" title="Generar código" class="p-1 hover:bg-slate-100 rounded text-xs cursor-pointer">🏷️</button>
+                        </div>
+                      </td>
+                      <td class="py-2 px-3">
+                        <input v-model.number="v.precio_costo" type="number" step="0.01" min="0" required class="w-18 px-2 py-1 rounded-lg border border-slate-200 font-mono text-xs bg-slate-50/60" />
+                      </td>
+                      <td class="py-2 px-3">
+                        <input v-model.number="v.precio_venta" type="number" step="0.01" min="0" required class="w-18 px-2 py-1 rounded-lg border border-slate-200 font-mono font-bold text-xs" />
+                      </td>
+                      <td class="py-2 px-3 text-right">
+                        <button type="button" @click="removeVariant(idx)" :disabled="newProductData.variantes.length <= 1" class="text-slate-400 hover:text-rose-600 p-1 disabled:opacity-20 cursor-pointer transition">✕</button>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- =============================================================== -->
+          <!-- PASO 3: PRECIOS, IMPUESTO (ISV) Y DESCUENTO                     -->
+          <!-- =============================================================== -->
+          <div class="bg-slate-50/70 p-4 rounded-2xl border border-slate-200/80 space-y-4">
+            <h3 class="text-xs font-black uppercase tracking-wider text-slate-700 flex items-center gap-2">
+              <span class="w-5 h-5 rounded-full bg-amber-600 text-white inline-flex items-center justify-center text-[10px]">3</span>
+              <span>Precios, Impuesto (ISV) y Descuento</span>
+            </h3>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <!-- Precio Costo -->
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1 flex items-center justify-between">
+                  <span>🏷️ Precio Costo *</span>
+                  <span class="text-[10px] text-slate-400 font-normal">Compra</span>
+                </label>
+                <div class="relative">
+                  <span class="absolute left-3.5 top-1/2 -translate-y-1/2 font-black text-slate-500 text-xs">L.</span>
+                  <input 
+                    v-model.number="newProductData.precio_costo"
+                    @input="syncBaseCostToVariants"
+                    type="number" step="0.01" min="0" required placeholder="0.00"
+                    class="w-full pl-8 pr-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-opalo-500 text-xs font-black font-mono transition bg-white"
+                  />
+                </div>
+              </div>
+
+              <!-- Precio Base Venta -->
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1 flex items-center justify-between">
+                  <span>💰 Precio Venta *</span>
+                  <span class="text-[10px] text-opalo-600 font-semibold">Público</span>
+                </label>
+                <div class="relative">
+                  <span class="absolute left-3.5 top-1/2 -translate-y-1/2 font-black text-opalo-600 text-xs">L.</span>
+                  <input 
+                    v-model.number="newProductData.precio_base"
+                    @input="syncBasePriceToVariants"
+                    type="number" step="0.01" min="0" required placeholder="0.00"
+                    class="w-full pl-8 pr-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-opalo-500 text-xs font-black font-mono transition bg-white"
+                  />
+                </div>
+              </div>
+
+              <!-- Tasa de Impuesto -->
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1 flex items-center justify-between">
+                  <span>🏛️ Impuesto (ISV) *</span>
+                  <span class="text-[10px] font-bold" :class="newProductData.tipo_impuesto === 'ISV_18' ? 'text-purple-600' : 'text-slate-400'">SAR</span>
+                </label>
+                <select 
+                  v-model="newProductData.tipo_impuesto"
+                  class="w-full px-3 py-2.5 rounded-xl border focus:outline-none focus:ring-2 text-xs font-bold bg-white cursor-pointer transition"
+                  :class="newProductData.tipo_impuesto === 'ISV_18' ? 'border-purple-300 text-purple-700 focus:ring-purple-500 bg-purple-50/20' : 'border-slate-200 text-slate-700 focus:ring-opalo-500'"
+                >
+                  <option value="ISV_15">ISV 15% (General)</option>
+                  <option value="ISV_18">ISV 18% (Especial SAR)</option>
+                  <option value="EXENTO">Exento (0% ISV)</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Check ISV Incluido + Desglose -->
+            <div class="p-3 rounded-2xl border transition-all"
+              :class="newProductData.precio_incluye_isv ? 'bg-sky-50/70 border-sky-200' : 'bg-white border-slate-200'"
+            >
+              <div class="flex items-center justify-between gap-2">
+                <label class="flex items-center gap-2.5 cursor-pointer select-none">
+                  <input 
+                    type="checkbox" 
+                    v-model="newProductData.precio_incluye_isv"
+                    class="w-4.5 h-4.5 rounded text-sky-600 focus:ring-sky-500 border-slate-300 cursor-pointer"
+                  />
+                  <div>
+                    <span class="text-xs font-black text-slate-800">🧾 El Precio Venta ya contiene el ISV (15%)</span>
+                    <p class="text-[11px] text-slate-500">
+                      {{ newProductData.precio_incluye_isv 
+                        ? 'Precio final en caja: L. ' + breakdownTax.finalPrice.toFixed(2) + ' (Base L. ' + breakdownTax.subtotal.toFixed(2) + ' + ISV L. ' + breakdownTax.taxAmount.toFixed(2) + ')' 
+                        : 'Subtotal L. ' + breakdownTax.subtotal.toFixed(2) + ' + ISV L. ' + breakdownTax.taxAmount.toFixed(2) + ' = L. ' + breakdownTax.finalPrice.toFixed(2) + ' en caja' }}
+                    </p>
+                  </div>
+                </label>
+                <span 
+                  class="text-[10px] font-black uppercase px-2.5 py-1 rounded-full shrink-0"
+                  :class="newProductData.precio_incluye_isv ? 'bg-sky-600 text-white' : 'bg-slate-200 text-slate-700'"
+                >
+                  {{ newProductData.precio_incluye_isv ? '✓ ISV Incluido' : '+ ISV en Caja' }}
+                </span>
+              </div>
+            </div>
+
+            <!-- Descuento Promocional -->
+            <div class="p-3 bg-rose-50/40 rounded-2xl border border-rose-200/80 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-2">
+                  <span class="text-base">🏷️</span>
+                  <div>
+                    <p class="text-xs font-bold text-slate-800">Descuento Promocional (Opcional)</p>
+                    <p class="text-[10px] text-slate-500">Aplica oferta especial en el POS y catálogo</p>
+                  </div>
+                </div>
+                <label class="relative inline-flex items-center cursor-pointer">
+                  <input type="checkbox" v-model="newProductData.aplica_descuento" @change="onDiscountToggle" class="sr-only peer" />
+                  <div class="w-10 h-5 bg-slate-200 rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-rose-600"></div>
+                </label>
+              </div>
+
+              <div v-if="newProductData.aplica_descuento" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-2 border-t border-rose-200/60">
+                <div>
+                  <label class="block text-[10px] font-bold text-slate-700 mb-1">Porcentaje (%)</label>
+                  <input v-model.number="newProductData.descuento_porcentaje" @input="onDiscountPctChange" type="number" min="0" max="99" step="1" class="w-full px-3 py-1.5 rounded-xl border border-rose-200 font-mono font-black text-xs bg-white text-rose-700" />
+                </div>
+                <div>
+                  <label class="block text-[10px] font-bold text-slate-700 mb-1">Rápidos</label>
+                  <div class="flex items-center gap-1">
+                    <button type="button" v-for="pct in [10, 15, 20, 30, 50]" :key="pct" @click="setQuickDiscount(pct)" class="flex-1 py-1.5 rounded-lg text-[10px] font-extrabold border cursor-pointer" :class="newProductData.descuento_porcentaje === pct ? 'bg-rose-600 text-white border-rose-600' : 'bg-white text-slate-700 border-slate-200'">{{ pct }}%</button>
+                  </div>
+                </div>
+                <div>
+                  <label class="block text-[10px] font-bold text-slate-700 mb-1">Precio Final POS</label>
+                  <div class="px-3 py-1.5 rounded-xl bg-white border border-rose-300 font-mono text-xs font-black text-rose-600">
+                    L. {{ effectiveSalePrice.toFixed(2) }}
                   </div>
                 </div>
               </div>
             </div>
           </div>
 
-          <!-- SECCIÓN 2: GENERADOR RÁPIDO DE VARIANTES (TALLA Y COLOR) -->
-          <div class="bg-slate-50/70 p-4 rounded-2xl border border-slate-200/80 space-y-4">
-            <div class="flex items-center justify-between">
-              <div>
-                <h3 class="text-xs font-black uppercase tracking-wider text-slate-700">
-                  2. Generador Rápido de Variantes
-                </h3>
-                <p class="text-[11px] text-slate-400">
-                  Selecciona tallas y colores para generar automáticamente las combinaciones de Ópalo
-                </p>
+          <!-- =============================================================== -->
+          <!-- PASO 4: ANÁLISIS DE RENTABILIDAD Y GANANCIA ESPERADA            -->
+          <!-- =============================================================== -->
+          <div class="p-4 rounded-2xl border transition-all space-y-3"
+            :class="unitExpectedProfit >= 0 ? 'bg-gradient-to-r from-emerald-50/70 via-teal-50/40 to-slate-50 border-emerald-200/80' : 'bg-rose-50 border-rose-200 text-rose-800'"
+          >
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="w-5 h-5 rounded-full bg-emerald-600 text-white inline-flex items-center justify-center text-[10px] font-black">4</span>
+                <span class="text-xs font-black uppercase tracking-wider" :class="unitExpectedProfit >= 0 ? 'text-emerald-900' : 'text-rose-900'">
+                  Análisis de Rentabilidad y Ganancia Esperada
+                </span>
               </div>
-            </div>
-
-            <!-- Selector Rápido de Tallas -->
-            <div>
-              <p class="text-[11px] font-bold text-slate-600 mb-1.5">Tallas a incluir:</p>
-              <div class="flex flex-wrap gap-2">
-                <button
-                  v-for="t in presetSizes"
-                  :key="t"
-                  type="button"
-                  @click="toggleSelectedSize(t)"
-                  class="px-3 py-1.5 rounded-xl text-xs font-extrabold transition border cursor-pointer"
-                  :class="selectedSizes.includes(t) 
-                    ? 'bg-opalo-600 text-white border-opalo-600 shadow-sm' 
-                    : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'"
-                >
-                  {{ t }}
-                </button>
-              </div>
-            </div>
-
-            <!-- Selector Rápido de Colores -->
-            <div>
-              <p class="text-[11px] font-bold text-slate-600 mb-1.5">Colores / Tonos a incluir:</p>
-              <div class="flex flex-wrap gap-2">
-                <button
-                  v-for="c in presetColors"
-                  :key="c"
-                  type="button"
-                  @click="toggleSelectedColor(c)"
-                  class="px-3 py-1.5 rounded-xl text-xs font-extrabold transition border cursor-pointer"
-                  :class="selectedColors.includes(c) 
-                    ? 'bg-slate-900 text-white border-slate-900 shadow-sm' 
-                    : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'"
-                >
-                  {{ c }}
-                </button>
-              </div>
-            </div>
-
-            <!-- Botón Generar Matriz -->
-            <div class="flex items-center gap-3 pt-1">
-              <button
-                type="button"
-                @click="generateVariantMatrix"
-                class="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-black transition cursor-pointer flex items-center gap-1.5 shadow-sm"
+              <span 
+                class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full"
+                :class="unitExpectedProfit > 0 ? 'bg-emerald-600 text-white' : unitExpectedProfit === 0 ? 'bg-amber-500 text-white' : 'bg-rose-600 text-white'"
               >
-                <span>⚡</span>
-                <span>Generar Matriz ({{ selectedSizes.length }} Tallas × {{ selectedColors.length }} Colores)</span>
-              </button>
-
-              <button
-                type="button"
-                @click="addSingleVariant"
-                class="px-3 py-2 bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 rounded-xl text-xs font-bold transition cursor-pointer"
-              >
-                + Fila Individual
-              </button>
-            </div>
-          </div>
-
-          <!-- SECCIÓN 3: TABLA DE VARIANTES A REGISTRAR -->
-          <div class="space-y-3">
-            <div class="flex items-center justify-between">
-              <h3 class="text-xs font-black uppercase tracking-wider text-slate-700">
-                3. Detalle de Variantes ({{ newProductData.variantes.length }})
-              </h3>
-              <span class="text-xs font-extrabold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-200">
-                Stock Total: {{ calculatedTotalNewStock }} unidades
+                {{ unitExpectedProfit > 0 ? `+${profitMarkupPercent.toFixed(1)}% Margen sobre Costo` : unitExpectedProfit === 0 ? 'Sin Margen (0%)' : '¡Pérdida por unidad!' }}
               </span>
             </div>
 
-            <div class="overflow-x-auto border border-slate-200 rounded-2xl">
-              <table class="w-full text-left text-xs border-collapse">
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
+              <div class="bg-white/95 p-2.5 rounded-xl border border-slate-200/60">
+                <p class="text-[10px] text-slate-400 font-bold uppercase">{{ newProductData.precio_incluye_isv ? 'Ganancia Neta / Ud.' : 'Ganancia / Ud.' }}</p>
+                <p class="text-sm font-black font-mono" :class="unitExpectedProfit >= 0 ? 'text-emerald-700' : 'text-rose-600'">L. {{ unitExpectedProfit.toFixed(2) }}</p>
+              </div>
+              <div class="bg-white/95 p-2.5 rounded-xl border border-slate-200/60">
+                <p class="text-[10px] text-slate-400 font-bold uppercase">Margen Comercial</p>
+                <p class="text-sm font-black text-slate-800 font-mono">{{ profitMarginPercent.toFixed(1) }}%</p>
+              </div>
+              <div class="bg-white/95 p-2.5 rounded-xl border border-slate-200/60">
+                <p class="text-[10px] text-slate-400 font-bold uppercase">Inversión ({{ calculatedTotalNewStock }} uds)</p>
+                <p class="text-sm font-black text-slate-700 font-mono">L. {{ totalBatchInvestment.toFixed(2) }}</p>
+              </div>
+              <div class="bg-white/95 p-2.5 rounded-xl border border-emerald-300">
+                <p class="text-[10px] text-emerald-800 font-extrabold uppercase">Ganancia Esperada</p>
+                <p class="text-sm font-black text-emerald-700 font-mono">L. {{ totalExpectedBatchProfit.toFixed(2) }}</p>
+              </div>
+            </div>
+
+            <!-- Desglose por variante cuando hay más de 1 o siempre para claridad -->
+            <div v-if="newProductData.variantes.length > 0" class="overflow-x-auto rounded-xl border border-emerald-200/70 bg-white/95">
+              <table class="w-full text-left text-[11px] border-collapse">
                 <thead>
-                  <tr class="bg-slate-50 border-b border-slate-200 text-[10px] uppercase font-extrabold text-slate-500">
-                    <th class="py-2.5 px-3">Talla</th>
-                    <th class="py-2.5 px-3">Color</th>
-                    <th class="py-2.5 px-3">Unidades en Stock</th>
-                    <th class="py-2.5 px-3">Stock Mín.</th>
-                    <th class="py-2.5 px-3">Costo (L.)</th>
-                    <th class="py-2.5 px-3">Venta (L.)</th>
-                    <th class="py-2.5 px-3">Rentabilidad Stock</th>
-                    <th class="py-2.5 px-3">Código / SKU</th>
-                    <th class="py-2.5 px-3">Código Barras</th>
-                    <th class="py-2.5 px-3 text-right">Quitar</th>
+                  <tr class="bg-emerald-50/70 border-b border-emerald-100 text-[9px] uppercase font-extrabold text-emerald-900">
+                    <th class="py-1.5 px-2.5">Variante</th>
+                    <th class="py-1.5 px-2.5 text-center">Stock</th>
+                    <th class="py-1.5 px-2.5 text-right">Inversión</th>
+                    <th class="py-1.5 px-2.5 text-right">Venta Total</th>
+                    <th class="py-1.5 px-2.5 text-right">Gan./Ud.</th>
+                    <th class="py-1.5 px-2.5 text-right">Rentab.</th>
+                    <th class="py-1.5 px-2.5 text-right">Ganancia Stock</th>
                   </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100">
-                  <tr v-for="(v, idx) in newProductData.variantes" :key="idx" class="hover:bg-slate-50/50">
-                    <!-- Talla -->
-                    <td class="py-2 px-3">
-                      <input 
-                        v-model="v.talla"
-                        type="text" 
-                        required
-                        class="w-16 px-2 py-1 rounded-lg border border-slate-200 font-bold text-center text-xs"
-                      />
-                    </td>
-
-                    <!-- Color -->
-                    <td class="py-2 px-3">
-                      <input 
-                        v-model="v.color"
-                        type="text" 
-                        required
-                        class="w-20 px-2 py-1 rounded-lg border border-slate-200 text-xs"
-                      />
-                    </td>
-
-                    <!-- Stock Inicial -->
-                    <td class="py-2 px-3">
-                      <input 
-                        v-model.number="v.stock"
-                        type="number" 
-                        min="0"
-                        required
-                        class="w-14 px-2 py-1 rounded-lg border border-slate-200 text-center font-black text-xs bg-emerald-50/40 text-emerald-800"
-                      />
-                    </td>
-
-                    <!-- Stock Mínimo -->
-                    <td class="py-2 px-3">
-                      <input 
-                        v-model.number="v.stock_minimo"
-                        type="number" 
-                        min="1"
-                        required
-                        class="w-12 px-2 py-1 rounded-lg border border-slate-200 text-center text-xs"
-                      />
-                    </td>
-
-                    <!-- Precio Costo -->
-                    <td class="py-2 px-3">
-                      <input 
-                        v-model.number="v.precio_costo"
-                        type="number" 
-                        step="0.01"
-                        min="0"
-                        required
-                        placeholder="0.00"
-                        class="w-18 px-2 py-1 rounded-lg border border-slate-200 font-mono text-xs bg-slate-50/60"
-                      />
-                    </td>
-
-                    <!-- Precio Venta -->
-                    <td class="py-2 px-3">
-                      <input 
-                        v-model.number="v.precio_venta"
-                        type="number" 
-                        step="0.01"
-                        min="0"
-                        required
-                        class="w-18 px-2 py-1 rounded-lg border border-slate-200 font-mono font-bold text-xs"
-                      />
-                    </td>
-
-                    <!-- Ganancia Estimada por Variante y Stock -->
-                    <td class="py-2 px-3">
-                      <div class="flex flex-col items-start gap-0.5">
-                        <span 
-                          class="inline-block px-2 py-0.5 rounded text-[10px] font-black font-mono shrink-0"
-                          :class="calculateVariantProfit(v) >= 0 
-                            ? 'bg-emerald-50 text-emerald-700 border border-emerald-200/60' 
-                            : 'bg-rose-50 text-rose-700 border border-rose-200/60'"
-                          :title="newProductData.precio_incluye_isv ? 'Ganancia neta por unidad deduciendo 15% de ISV' : 'Ganancia directa por unidad sobre venta'"
-                        >
-                          {{ calculateVariantProfit(v) >= 0 ? '+' : '' }}L. {{ calculateVariantProfit(v).toFixed(2) }} / ud
-                        </span>
-                        <span
-                          class="text-[10px] font-extrabold font-mono whitespace-nowrap"
-                          :class="calculateVariantTotalProfit(v) >= 0 ? 'text-emerald-700' : 'text-rose-600'"
-                        >
-                          {{ Number(v.stock) || 0 }} uds: {{ calculateVariantTotalProfit(v) >= 0 ? '+' : '' }}L. {{ calculateVariantTotalProfit(v).toFixed(2) }}
-                        </span>
-                      </div>
-                    </td>
-
-                    <!-- Código / SKU -->
-                    <td class="py-2 px-3">
-                      <input 
-                        v-model="v.sku"
-                        type="text" 
-                        placeholder="Auto"
-                        class="w-32 px-2 py-1 rounded-lg border border-slate-200 font-mono text-[11px]"
-                        title="Código SKU único de esta variante (editable manualmente)"
-                      />
-                    </td>
-
-                    <!-- Código de Barras -->
-                    <td class="py-2 px-3">
-                      <div class="flex items-center gap-1">
-                        <input 
-                          v-model="v.codigo_barras"
-                          type="text" 
-                          placeholder="Auto o manual"
-                          class="w-28 px-2 py-1 rounded-lg border border-slate-200 font-mono text-[11px]"
-                        />
-                        <button
-                          type="button"
-                          @click="generateBarcodeForVariant(v)"
-                          title="Generar código de barras automático"
-                          class="p-1 hover:bg-slate-100 rounded text-xs cursor-pointer"
-                        >
-                          🏷️
-                        </button>
-                      </div>
-                    </td>
-
-                    <!-- Eliminar fila -->
-                    <td class="py-2 px-3 text-right">
-                      <button 
-                        type="button"
-                        @click="removeVariant(idx)"
-                        :disabled="newProductData.variantes.length <= 1"
-                        class="text-slate-400 hover:text-rose-600 p-1 disabled:opacity-20 cursor-pointer transition"
-                      >
-                        ✕
-                      </button>
-                    </td>
+                  <tr v-for="(v, vIdx) in newProductData.variantes" :key="'prof-' + vIdx">
+                    <td class="py-1.5 px-2.5 font-bold text-slate-800 whitespace-nowrap">{{ v.talla || 'Única' }} • {{ v.color || 'Estándar' }}</td>
+                    <td class="py-1.5 px-2.5 text-center font-mono font-black text-slate-700">{{ Number(v.stock) || 0 }}</td>
+                    <td class="py-1.5 px-2.5 text-right font-mono text-slate-600">L. {{ getVariantInvestment(v).toFixed(2) }}</td>
+                    <td class="py-1.5 px-2.5 text-right font-mono text-slate-700">L. {{ getVariantExpectedRevenue(v).toFixed(2) }}</td>
+                    <td class="py-1.5 px-2.5 text-right font-mono font-bold" :class="calculateVariantProfit(v) >= 0 ? 'text-emerald-700' : 'text-rose-600'">{{ calculateVariantProfit(v) >= 0 ? '+' : '' }}L. {{ calculateVariantProfit(v).toFixed(2) }}</td>
+                    <td class="py-1.5 px-2.5 text-right font-mono font-bold text-slate-700">{{ getVariantMarkupPercent(v).toFixed(1) }}%</td>
+                    <td class="py-1.5 px-2.5 text-right font-mono font-black" :class="calculateVariantTotalProfit(v) >= 0 ? 'text-emerald-700' : 'text-rose-600'">{{ calculateVariantTotalProfit(v) >= 0 ? '+' : '' }}L. {{ calculateVariantTotalProfit(v).toFixed(2) }}</td>
                   </tr>
                 </tbody>
+                <tfoot v-if="newProductData.variantes.length > 1">
+                  <tr class="bg-emerald-50/80 border-t border-emerald-200 font-black text-slate-900">
+                    <td class="py-1.5 px-2.5 text-[10px] uppercase">Total Lote</td>
+                    <td class="py-1.5 px-2.5 text-center font-mono">{{ calculatedTotalNewStock }}</td>
+                    <td class="py-1.5 px-2.5 text-right font-mono">L. {{ totalBatchInvestment.toFixed(2) }}</td>
+                    <td class="py-1.5 px-2.5 text-right font-mono">L. {{ totalBatchExpectedRevenue.toFixed(2) }}</td>
+                    <td class="py-1.5 px-2.5 text-right text-[10px] text-slate-400">—</td>
+                    <td class="py-1.5 px-2.5 text-right font-mono">{{ batchMarkupPercent.toFixed(1) }}%</td>
+                    <td class="py-1.5 px-2.5 text-right font-mono" :class="totalExpectedBatchProfit >= 0 ? 'text-emerald-700' : 'text-rose-600'">{{ totalExpectedBatchProfit >= 0 ? '+' : '' }}L. {{ totalExpectedBatchProfit.toFixed(2) }}</td>
+                  </tr>
+                </tfoot>
               </table>
             </div>
           </div>
@@ -1918,6 +1689,7 @@ const manualProductBarcode = ref('');
 const manualStockMode = ref('PER_VARIANT'); // 'PER_VARIANT' | 'TOTAL'
 const manualStockUnits = ref(5);
 const manualStockMinimo = ref(3);
+const productEntryMode = ref('SIMPLE'); // 'SIMPLE' | 'VARIANTS'
 
 // Presets de generación
 const presetSizes = ['S', 'M', 'L', 'XL', 'Única'];
@@ -2586,14 +2358,50 @@ const removeImage = () => {
 
 const editingProductId = ref(null);
 
+const generateSkuForVariant = (v) => {
+  const cleanName = (newProductData.nombre || 'PRD').replace(/[^a-zA-Z0-9]/g, '').slice(0, 4).toUpperCase() || 'PRD';
+  v.sku = `SKU-${cleanName}-${Date.now().toString().slice(-5)}${Math.floor(Math.random() * 90 + 10)}`;
+};
+
+const switchProductEntryMode = (mode) => {
+  productEntryMode.value = mode;
+  if (mode === 'SIMPLE') {
+    const first = newProductData.variantes[0];
+    newProductData.variantes = [
+      first
+        ? { ...first, talla: first.talla || 'Única', color: first.color || 'Estándar' }
+        : {
+            sku: manualProductCode.value.trim(),
+            talla: 'Única',
+            color: 'Estándar',
+            stock: Math.max(0, parseInt(manualStockUnits.value, 10) || 1),
+            stock_minimo: Math.max(0, parseInt(manualStockMinimo.value, 10) || 3),
+            precio_costo: newProductData.precio_costo || 0,
+            precio_venta: newProductData.precio_base || 0,
+            codigo_barras: manualProductBarcode.value.trim()
+          }
+    ];
+  } else if (newProductData.variantes.length <= 1 && !editingProductId.value) {
+    // Si pasa a variantes estando vacío o con una sola fila Única, mantenerla o generar si hay tallas elegidas
+    if (selectedSizes.value.length === 0) selectedSizes.value = ['S', 'M', 'L'];
+    if (selectedColors.value.length === 0) selectedColors.value = ['Negro', 'Blanco'];
+  }
+};
+
+const applyBatchCodesAndStock = () => {
+  applyManualCodesToVariants();
+  applyManualStockNow();
+};
+
 const openNewProductModal = () => {
   editingProductId.value = null;
   newProductError.value = '';
-  useManualProductCode.value = false;
+  productEntryMode.value = 'SIMPLE';
+  useManualProductCode.value = true;
   manualProductCode.value = '';
   manualProductBarcode.value = '';
   manualStockMode.value = 'PER_VARIANT';
-  manualStockUnits.value = 5;
+  manualStockUnits.value = 1;
   manualStockMinimo.value = 3;
   isAddingCategory.value = false;
   newCategoryInput.value = '';
@@ -2602,8 +2410,8 @@ const openNewProductModal = () => {
   newProductData.descripcion = '';
   newProductData.categoria_id = categoriesList.value.length > 0 ? categoriesList.value[0].id : '';
   newProductData.proveedor_id = null;
-  newProductData.precio_costo = 180;
-  newProductData.precio_base = 350;
+  newProductData.precio_costo = 0;
+  newProductData.precio_base = 0;
   newProductData.tipo_impuesto = 'ISV_15';
   newProductData.precio_incluye_isv = true;
   newProductData.aplica_descuento = false;
@@ -2611,11 +2419,24 @@ const openNewProductModal = () => {
   newProductData.precio_con_descuento = null;
   newProductData.imagen_url = '';
   imagePreview.value = '';
-  
-  // Matriz inicial básica
+
+  // Por defecto inicia limpio con 1 producto simple listo para ingresar código manual y cantidad
   selectedSizes.value = ['S', 'M', 'L'];
   selectedColors.value = ['Negro', 'Blanco'];
-  generateVariantMatrix();
+  newProductData.variantes = [
+    {
+      sku: '',
+      talla: 'Única',
+      color: 'Estándar',
+      stock: 1,
+      stock_minimo: 3,
+      precio_costo: 0,
+      precio_venta: 0,
+      descuento_porcentaje: 0,
+      precio_con_descuento: null,
+      codigo_barras: ''
+    }
+  ];
 
   isNewProductModalOpen.value = true;
 };
@@ -2623,6 +2444,11 @@ const openNewProductModal = () => {
 const openEditProductModal = (prod) => {
   editingProductId.value = prod.id;
   newProductError.value = '';
+  const hasMultipleOrTitledVariants = Array.isArray(prod.variantes) && (
+    prod.variantes.length > 1 ||
+    (prod.variantes.length === 1 && (prod.variantes[0].talla !== 'Única' || prod.variantes[0].color !== 'Estándar'))
+  );
+  productEntryMode.value = hasMultipleOrTitledVariants ? 'VARIANTS' : 'SIMPLE';
   useManualProductCode.value = true;
   manualProductCode.value = prod.variantes?.[0]?.sku || '';
   manualProductBarcode.value = prod.variantes?.[0]?.codigo_barras || '';
