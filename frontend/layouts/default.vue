@@ -173,7 +173,9 @@
         <!-- Información de Cajero / Usuario y Salir -->
         <div class="flex items-center space-x-2 sm:space-x-3 shrink-0">
           <!-- Campanita de Notificaciones en Tiempo Real -->
-          <NotificationBell v-if="isAuthenticated" />
+          <ClientOnly>
+            <NotificationBell v-if="isAuthenticated" />
+          </ClientOnly>
 
           <!-- Indicador de Sincronización en Tiempo Real -->
           <div 
@@ -452,7 +454,7 @@
 
 <script setup>
 const route = useRoute();
-const { user, isAdmin, canAccessModule, logout, fetchProfile } = useAuth();
+const { user, isAuthenticated, isAdmin, canAccessModule, logout, fetchProfile } = useAuth();
 const { companyConfig, getFullLogoUrl, fetchCompanyConfig } = useCompanyConfig();
 const { isConnected } = useSocket();
 const logoError = ref(false);

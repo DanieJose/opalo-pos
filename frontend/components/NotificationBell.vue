@@ -181,7 +181,7 @@
 import type { AppNotification } from '~/composables/useNotifications';
 
 const router = useRouter();
-const { canAccessModule } = useAuth();
+const { isAuthenticated, canAccessModule } = useAuth();
 const {
   notifications,
   unreadCount,
@@ -299,6 +299,12 @@ onMounted(() => {
   initNotifications();
   document.addEventListener('click', handleClickOutside);
   document.addEventListener('keydown', handleKeyDown);
+});
+
+watch(isAuthenticated, (val) => {
+  if (val) {
+    initNotifications();
+  }
 });
 
 onUnmounted(() => {
