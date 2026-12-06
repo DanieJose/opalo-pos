@@ -431,3 +431,24 @@ CREATE TABLE IF NOT EXISTS cuentas_por_pagar (
   INDEX idx_cxp_estado (estado),
   INDEX idx_cxp_proveedor (proveedor_id)
 ) ENGINE=InnoDB;
+
+-- -----------------------------------------------------------------------------
+-- 18. TABLA: notificaciones (Alertas en Tiempo Real para Web y Móvil)
+-- -----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS notificaciones (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  tipo ENUM('STOCK_BAJO', 'VENTA', 'ANULACION', 'DEVOLUCION', 'CAJA', 'RECLUTAMIENTO', 'SISTEMA') NOT NULL DEFAULT 'SISTEMA',
+  titulo VARCHAR(160) NOT NULL,
+  mensaje TEXT NOT NULL,
+  modulo VARCHAR(50) NOT NULL DEFAULT 'sistema',
+  ruta_web VARCHAR(120) NULL,
+  referencia_id INT NULL,
+  severidad ENUM('INFO', 'SUCCESS', 'WARNING', 'CRITICAL') NOT NULL DEFAULT 'INFO',
+  leida TINYINT(1) NOT NULL DEFAULT 0,
+  leida_at TIMESTAMP NULL,
+  leida_por INT NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  INDEX idx_notif_leida (leida),
+  INDEX idx_notif_tipo (tipo),
+  INDEX idx_notif_created (created_at)
+) ENGINE=InnoDB;

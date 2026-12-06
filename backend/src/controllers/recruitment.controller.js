@@ -1,6 +1,7 @@
 const db = require('../config/db');
 const { successResponse, errorResponse } = require('../utils/response');
 const { logActivity } = require('../utils/logger.service');
+const { createNotification } = require('../utils/notification.service');
 const { emitEvent } = require('../config/socket');
 
 /**
@@ -111,6 +112,16 @@ const submitApplication = async (req, res, next) => {
 
     // Emitir evento WebSocket para actualizar en tiempo real el módulo de Reclutamiento
     emitEvent('reclutamiento:nueva_postulacion', candidateData);
+
+    createNotification({
+      tipo: 'RECLUTAMIENTO',
+      severidad: 'INFO',
+      titulo: 'Nueva Postulación Recibida',
+      mensaje: `${nombre_completo.trim()} se postuló para ${candidateData.vacante_titulo || puesto_interes || 'Vacante General'}`,
+      modulo: 'reclutamiento',
+      ruta_web: '/reclutamiento',
+      referencia_id: newId
+    });
 
     // Registrar en auditoría
     await logActivity({

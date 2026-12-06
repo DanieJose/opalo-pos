@@ -1,6 +1,7 @@
 const db = require('../config/db');
 const { emitEvent } = require('../config/socket');
 const { logActivity } = require('../utils/logger.service');
+const { syncLowStockNotifications } = require('../utils/notification.service');
 const { successResponse, errorResponse } = require('../utils/response');
 
 /**
@@ -357,6 +358,7 @@ const createProduct = async (req, res, next) => {
     };
 
     emitEvent('pos:product_created', createdData);
+    syncLowStockNotifications(insertedVariants.map((v) => v.id), true);
 
     return successResponse(res, {
       statusCode: 201,
@@ -619,6 +621,7 @@ const updateProduct = async (req, res, next) => {
 
     emitEvent('pos:stock_updated', { producto_id: id });
     emitEvent('pos:product_created', { producto_id: id });
+    syncLowStockNotifications(null, true);
 
     return successResponse(res, {
       message: 'Producto actualizado exitosamente'
@@ -660,6 +663,7 @@ const deleteProduct = async (req, res, next) => {
 
     emitEvent('pos:stock_updated', { producto_id: id });
     emitEvent('pos:product_created', { producto_id: id });
+    syncLowStockNotifications(null, true);
 
     logActivity({
       req,
@@ -786,6 +790,7 @@ const updateVariantStock = async (req, res, next) => {
 
     // Notificar cambio de stock en tiempo real
     emitEvent('pos:stock_updated', updatedRow[0]);
+    syncLowStockNotifications([updatedRow[0].id], true);
 
     // Auditoría de ajuste de stock
     logActivity({

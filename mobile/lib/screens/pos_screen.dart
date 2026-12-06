@@ -9,6 +9,7 @@ import '../providers/product_provider.dart';
 import '../providers/auth_provider.dart';
 import '../widgets/sync_status_badge.dart';
 import '../widgets/logout_dialog.dart';
+import '../widgets/notification_bell.dart';
 import 'checkout_screen.dart';
 
 class PosScreen extends StatefulWidget {
@@ -364,9 +365,12 @@ class _PosScreenState extends State<PosScreen> {
         ),
         actions: [
           const SyncStatusBadge(),
+          const NotificationBellButton(),
           IconButton(
             icon: const Icon(Icons.logout_rounded, color: Colors.redAccent, size: 21),
             tooltip: 'Salir / Cerrar Sesión',
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
             onPressed: () => showLogoutConfirmationDialog(context),
           ),
           Stack(

@@ -5,6 +5,7 @@ import '../core/constants/api_constants.dart';
 import '../providers/product_provider.dart';
 import '../widgets/sync_status_badge.dart';
 import '../widgets/logout_dialog.dart';
+import '../widgets/notification_bell.dart';
 
 class InventoryScreen extends StatefulWidget {
   const InventoryScreen({super.key});
@@ -45,8 +46,11 @@ class _InventoryScreenState extends State<InventoryScreen> {
         elevation: 0,
         actions: [
           const SyncStatusBadge(),
+          const NotificationBellButton(),
           IconButton(
             icon: const Icon(Icons.refresh),
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
             onPressed: () {
               productProvider.loadProducts();
               productProvider.loadLowStockAlerts();
@@ -55,6 +59,8 @@ class _InventoryScreenState extends State<InventoryScreen> {
           IconButton(
             icon: const Icon(Icons.logout_rounded, color: Colors.redAccent, size: 21),
             tooltip: 'Salir / Cerrar Sesión',
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
             onPressed: () => showLogoutConfirmationDialog(context),
           ),
         ],

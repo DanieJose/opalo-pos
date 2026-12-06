@@ -2,6 +2,7 @@ const db = require('../config/db');
 const config = require('../config/config');
 const { emitEvent } = require('../config/socket');
 const { logActivity } = require('../utils/logger.service');
+const { createNotification, syncLowStockNotifications } = require('../utils/notification.service');
 const { successResponse, errorResponse } = require('../utils/response');
 
 /**
@@ -278,6 +279,18 @@ const createSale = async (req, res, next) => {
     // Emitir en tiempo real a Web y Móvil
     emitEvent('pos:sale_created', responseData);
 
+    // Notificación persistente de Venta + verificación de stock bajo
+    createNotification({
+      tipo: 'VENTA',
+      severidad: 'SUCCESS',
+      titulo: 'Nueva Venta Facturada',
+      mensaje: `Factura ${numeroFactura} por ${config.business.currencySymbol} ${total.toFixed(2)} (${metodo_pago})${clienteNombre ? ` • ${clienteNombre}` : ''}`,
+      modulo: 'ventas',
+      ruta_web: '/ventas',
+      referencia_id: ventaId
+    });
+    syncLowStockNotifications(itemsProcesados.map((it) => it.variante_id), true);
+
     // Auditoría automática en logs
     logActivity({
       req,
@@ -522,6 +535,17 @@ const cancelSale = async (req, res, next) => {
 
     // Notificar anulación en tiempo real a Web y Móvil
     emitEvent('pos:sale_cancelled', { saleId: id });
+
+    createNotification({
+      tipo: 'ANULACION',
+      severidad: 'WARNING',
+      titulo: 'Venta Anulada',
+      mensaje: `Factura ID ${id} anulada y stock restaurado en el inventario.`,
+      modulo: 'ventas',
+      ruta_web: '/ventas',
+      referencia_id: parseInt(id, 10)
+    });
+    syncLowStockNotifications(null, false);
 
     // Auditoría de anulación
     logActivity({
@@ -792,6 +816,17 @@ const createReturn = async (req, res, next) => {
       montoTotal: totalReembolso,
       estadoVenta: nuevoEstadoVenta
     });
+
+    createNotification({
+      tipo: 'DEVOLUCION',
+      severidad: 'WARNING',
+      titulo: 'Devolución Procesada',
+      mensaje: `${numeroDevolucion} de Factura ${venta.numero_factura} por L. ${totalReembolso.toFixed(2)}. Artículos reintegrados al stock.`,
+      modulo: 'ventas',
+      ruta_web: '/ventas',
+      referencia_id: devolucionId
+    });
+    syncLowStockNotifications(null, false);
 
     return successResponse(res, {
       statusCode: 201,

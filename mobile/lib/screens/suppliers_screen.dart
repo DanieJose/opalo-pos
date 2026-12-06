@@ -5,6 +5,7 @@ import '../core/constants/api_constants.dart';
 import '../core/network/api_client.dart';
 import '../models/supplier_model.dart';
 import '../widgets/logout_dialog.dart';
+import '../widgets/notification_bell.dart';
 
 class SuppliersScreen extends StatefulWidget {
   const SuppliersScreen({super.key});
@@ -74,13 +75,18 @@ class _SuppliersScreenState extends State<SuppliersScreen> {
         backgroundColor: Colors.white,
         elevation: 0,
         actions: [
+          const NotificationBellButton(),
           IconButton(
             icon: const Icon(Icons.refresh),
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
             onPressed: _fetchSuppliers,
           ),
           IconButton(
             icon: const Icon(Icons.logout_rounded, color: Colors.redAccent, size: 21),
             tooltip: 'Salir / Cerrar Sesión',
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
             onPressed: () => showLogoutConfirmationDialog(context),
           ),
         ],

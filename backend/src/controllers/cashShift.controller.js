@@ -1,6 +1,7 @@
 const db = require('../config/db');
 const { successResponse, errorResponse } = require('../utils/response');
 const { logActivity } = require('../utils/logger.service');
+const { createNotification } = require('../utils/notification.service');
 const { getIO } = require('../config/socket');
 const { getLocalDateString } = require('../utils/date');
 
@@ -186,6 +187,16 @@ const abrirCaja = async (req, res, next) => {
       console.warn('Socket emit warning (caja_abierta):', e.message);
     }
 
+    createNotification({
+      tipo: 'CAJA',
+      severidad: 'INFO',
+      titulo: 'Apertura de Caja',
+      mensaje: `${req.user.nombre} abrió turno #${nuevoTurnoId} con fondo inicial de L. ${montoNum.toFixed(2)}`,
+      modulo: 'pos',
+      ruta_web: '/ventas',
+      referencia_id: nuevoTurnoId
+    });
+
     return successResponse(res, {
       statusCode: 201,
       message: `Caja abierta exitosamente con L. ${montoNum.toFixed(2)} de fondo inicial`,
@@ -354,6 +365,16 @@ const cerrarCaja = async (req, res, next) => {
       console.warn('Socket emit warning (caja_cerrada):', e.message);
     }
 
+    createNotification({
+      tipo: 'CAJA',
+      severidad: Math.abs(diferencia) > 0.01 ? 'WARNING' : 'SUCCESS',
+      titulo: 'Cierre y Arqueo de Caja',
+      mensaje: `${req.user.nombre} cerró turno #${turno.id} • Contado: L. ${montoReal.toFixed(2)} (Dif: L. ${diferencia.toFixed(2)})`,
+      modulo: 'ventas',
+      ruta_web: '/ventas',
+      referencia_id: turno.id
+    });
+
     return successResponse(res, {
       message: 'Turno de caja cerrado exitosamente',
       data: turnoCerrado
@@ -472,6 +493,16 @@ const registrarSalidaCaja = async (req, res, next) => {
     } catch (e) {
       console.warn('Socket emit warning (salida_caja):', e.message);
     }
+
+    createNotification({
+      tipo: 'CAJA',
+      severidad: 'WARNING',
+      titulo: 'Salida de Efectivo',
+      mensaje: `Retiro de L. ${montoNum.toFixed(2)} — ${descFinal} (${numComprobante})`,
+      modulo: 'finanzas',
+      ruta_web: '/ventas',
+      referencia_id: salidaId
+    });
 
     return successResponse(res, {
       statusCode: 201,

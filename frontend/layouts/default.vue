@@ -172,6 +172,9 @@
 
         <!-- Información de Cajero / Usuario y Salir -->
         <div class="flex items-center space-x-2 sm:space-x-3 shrink-0">
+          <!-- Campanita de Notificaciones en Tiempo Real -->
+          <NotificationBell v-if="isAuthenticated" />
+
           <!-- Indicador de Sincronización en Tiempo Real -->
           <div 
             class="hidden sm:flex items-center space-x-1.5 px-2.5 py-1 rounded-full text-[10px] font-extrabold tracking-wide border transition"

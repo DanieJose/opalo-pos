@@ -50,6 +50,7 @@ class ApiConstants {
   static const String cajaAbrir = '/caja/abrir';
   static const String cajaCerrar = '/caja/cerrar';
   static const String suppliers = '/proveedores';
+  static const String notifications = '/notificaciones';
 
   /// Convierte rutas relativas a URLs absolutas respetando el host actual (Railway o local)
   static String formatImageUrl(String? path) {

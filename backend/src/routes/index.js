@@ -15,6 +15,7 @@ const supplierRoutes = require('./supplier.routes');
 const recruitmentRoutes = require('./recruitment.routes');
 const configRoutes = require('./config.routes');
 const financeRoutes = require('./finance.routes');
+const notificationRoutes = require('./notification.routes');
 
 // Endpoint de verificación de salud del API (Healthcheck)
 router.get('/health', (req, res) => {
@@ -43,5 +44,6 @@ router.use('/reclutamiento', recruitmentRoutes);
 router.use('/configuracion', configRoutes);
 router.use('/empresa', configRoutes);
 router.use('/finanzas', financeRoutes);
+router.use('/notificaciones', notificationRoutes);
 
 module.exports = router;

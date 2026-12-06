@@ -6,6 +6,7 @@ import '../core/network/api_client.dart';
 import '../core/network/socket_service.dart';
 import '../providers/product_provider.dart';
 import '../providers/customer_provider.dart';
+import '../providers/notification_provider.dart';
 
 class SyncStatusBadge extends StatelessWidget {
   const SyncStatusBadge({super.key});
@@ -240,6 +241,7 @@ void showSyncDetailsDialog(BuildContext context) {
                     Provider.of<ProductProvider>(ctx, listen: false).loadProducts();
                     Provider.of<ProductProvider>(ctx, listen: false).loadCategories();
                     Provider.of<CustomerProvider>(ctx, listen: false).loadCustomers();
+                    Provider.of<NotificationProvider>(ctx, listen: false).loadNotifications();
                     Navigator.pop(ctx);
                   },
                 ),
@@ -314,9 +316,11 @@ void _applyServerChange(BuildContext ctx, String url) {
   ApiClient().updateBaseUrl(url);
   final prodProv = Provider.of<ProductProvider>(ctx, listen: false);
   final custProv = Provider.of<CustomerProvider>(ctx, listen: false);
+  final notifProv = Provider.of<NotificationProvider>(ctx, listen: false);
   prodProv.loadCategories();
   prodProv.loadProducts();
   custProv.loadCustomers();
+  notifProv.loadNotifications();
 
   Navigator.pop(ctx);
   ScaffoldMessenger.of(ctx).showSnackBar(

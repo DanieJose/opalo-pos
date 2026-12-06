@@ -4,6 +4,7 @@ import '../core/constants/app_colors.dart';
 import '../providers/customer_provider.dart';
 import '../widgets/sync_status_badge.dart';
 import '../widgets/logout_dialog.dart';
+import '../widgets/notification_bell.dart';
 
 class CustomersScreen extends StatefulWidget {
   const CustomersScreen({super.key});
@@ -97,13 +98,18 @@ class _CustomersScreenState extends State<CustomersScreen> {
         elevation: 0,
         actions: [
           const SyncStatusBadge(),
+          const NotificationBellButton(),
           IconButton(
             icon: const Icon(Icons.person_add, color: AppColors.primary),
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
             onPressed: _showAddCustomerDialog,
           ),
           IconButton(
             icon: const Icon(Icons.logout_rounded, color: Colors.redAccent, size: 21),
             tooltip: 'Salir / Cerrar Sesión',
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
             onPressed: () => showLogoutConfirmationDialog(context),
           ),
         ],

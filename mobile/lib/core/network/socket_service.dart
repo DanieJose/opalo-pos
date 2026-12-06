@@ -73,7 +73,13 @@ class SocketService extends ChangeNotifier {
         'pos:devolucion_created',
         'pos:caja_abierta',
         'pos:caja_cerrada',
-        'pos:salida_caja'
+        'pos:salida_caja',
+        'pos:proveedor_created',
+        'reclutamiento:nueva_postulacion',
+        'pos:notificacion_nueva',
+        'pos:notificacion_leida',
+        'pos:notificaciones_leidas_todas',
+        'pos:notificaciones_limpiadas',
       ];
 
       for (final event in events) {

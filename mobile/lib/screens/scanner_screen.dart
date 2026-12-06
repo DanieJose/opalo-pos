@@ -6,6 +6,7 @@ import '../core/utils/formatters.dart';
 import '../providers/cart_provider.dart';
 import '../providers/product_provider.dart';
 import '../providers/customer_provider.dart';
+import '../widgets/notification_bell.dart';
 
 class ScannerScreen extends StatefulWidget {
   const ScannerScreen({super.key});
@@ -110,6 +111,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
         foregroundColor: Colors.white,
         elevation: 0,
         actions: [
+          const NotificationBellButton(iconColor: Colors.white),
           IconButton(
             icon: const Icon(Icons.flash_on),
             onPressed: () => _cameraController.toggleTorch(),
