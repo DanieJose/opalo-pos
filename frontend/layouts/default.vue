@@ -48,7 +48,7 @@
         </div>
 
         <!-- Menú de Navegación Rápida para Pantallas Grandes (Desktop / Laptop) -->
-        <nav class="hidden lg:flex items-center space-x-1 overflow-x-auto scrollbar-none py-1 max-w-[60vw] 2xl:max-w-none">
+        <nav class="hidden lg:flex flex-1 min-w-0 items-center space-x-1 overflow-x-auto scrollbar-none py-1 mx-2">
           <NuxtLink 
             v-if="canAccessModule('pos')"
             to="/" 
