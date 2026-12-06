@@ -1061,6 +1061,73 @@
                   <span>💡 <strong>Nota SAR:</strong> El precio ya incluye L. {{ breakdownTax.taxAmount.toFixed(2) }} de ISV (15%) por prenda para declaración fiscal.</span>
                   <span class="font-bold text-slate-700">Ganancia bruta s/deducir ISV: L. {{ (effectiveSalePrice - Number(newProductData.precio_costo || 0)).toFixed(2) }}</span>
                 </div>
+
+                <!-- Desglose de Rentabilidad y Ganancia Esperada por Variante según Unidades en Stock -->
+                <div v-if="newProductData.variantes.length > 0" class="mt-3 pt-3 border-t border-emerald-200/70 space-y-2">
+                  <div class="flex items-center justify-between">
+                    <p class="text-[11px] font-black uppercase tracking-wider text-emerald-900 flex items-center gap-1.5">
+                      <span>📊</span>
+                      <span>Rentabilidad de Unidades en Stock por Variante</span>
+                    </p>
+                    <span class="text-[10px] font-bold text-emerald-700 bg-white/80 px-2 py-0.5 rounded-full border border-emerald-200">
+                      {{ newProductData.variantes.length }} variante(s) • {{ calculatedTotalNewStock }} uds
+                    </span>
+                  </div>
+
+                  <div class="overflow-x-auto rounded-xl border border-emerald-200/70 bg-white/95">
+                    <table class="w-full text-left text-[11px] border-collapse">
+                      <thead>
+                        <tr class="bg-emerald-50/70 border-b border-emerald-100 text-[9px] uppercase font-extrabold text-emerald-900">
+                          <th class="py-1.5 px-2.5">Variante</th>
+                          <th class="py-1.5 px-2.5 text-center">Stock</th>
+                          <th class="py-1.5 px-2.5 text-right">Inversión</th>
+                          <th class="py-1.5 px-2.5 text-right">Venta Total</th>
+                          <th class="py-1.5 px-2.5 text-right">Gan./Ud.</th>
+                          <th class="py-1.5 px-2.5 text-right">Rentab.</th>
+                          <th class="py-1.5 px-2.5 text-right">Ganancia Stock</th>
+                        </tr>
+                      </thead>
+                      <tbody class="divide-y divide-slate-100">
+                        <tr v-for="(v, vIdx) in newProductData.variantes" :key="'prof-' + vIdx" class="hover:bg-emerald-50/30">
+                          <td class="py-1.5 px-2.5 font-bold text-slate-800 whitespace-nowrap">
+                            {{ v.talla || 'Única' }} • {{ v.color || 'Estándar' }}
+                          </td>
+                          <td class="py-1.5 px-2.5 text-center font-mono font-black text-slate-700">
+                            {{ Number(v.stock) || 0 }}
+                          </td>
+                          <td class="py-1.5 px-2.5 text-right font-mono text-slate-600">
+                            L. {{ getVariantInvestment(v).toFixed(2) }}
+                          </td>
+                          <td class="py-1.5 px-2.5 text-right font-mono text-slate-700">
+                            L. {{ getVariantExpectedRevenue(v).toFixed(2) }}
+                          </td>
+                          <td class="py-1.5 px-2.5 text-right font-mono font-bold" :class="calculateVariantProfit(v) >= 0 ? 'text-emerald-700' : 'text-rose-600'">
+                            {{ calculateVariantProfit(v) >= 0 ? '+' : '' }}L. {{ calculateVariantProfit(v).toFixed(2) }}
+                          </td>
+                          <td class="py-1.5 px-2.5 text-right font-mono font-bold text-slate-700">
+                            {{ getVariantMarkupPercent(v).toFixed(1) }}%
+                          </td>
+                          <td class="py-1.5 px-2.5 text-right font-mono font-black" :class="calculateVariantTotalProfit(v) >= 0 ? 'text-emerald-700' : 'text-rose-600'">
+                            {{ calculateVariantTotalProfit(v) >= 0 ? '+' : '' }}L. {{ calculateVariantTotalProfit(v).toFixed(2) }}
+                          </td>
+                        </tr>
+                      </tbody>
+                      <tfoot>
+                        <tr class="bg-emerald-50/80 border-t border-emerald-200 font-black text-slate-900">
+                          <td class="py-1.5 px-2.5 text-[10px] uppercase">Total Lote</td>
+                          <td class="py-1.5 px-2.5 text-center font-mono">{{ calculatedTotalNewStock }}</td>
+                          <td class="py-1.5 px-2.5 text-right font-mono">L. {{ totalBatchInvestment.toFixed(2) }}</td>
+                          <td class="py-1.5 px-2.5 text-right font-mono">L. {{ totalBatchExpectedRevenue.toFixed(2) }}</td>
+                          <td class="py-1.5 px-2.5 text-right text-[10px] text-slate-400">—</td>
+                          <td class="py-1.5 px-2.5 text-right font-mono">{{ batchMarkupPercent.toFixed(1) }}%</td>
+                          <td class="py-1.5 px-2.5 text-right font-mono" :class="totalExpectedBatchProfit >= 0 ? 'text-emerald-700' : 'text-rose-600'">
+                            {{ totalExpectedBatchProfit >= 0 ? '+' : '' }}L. {{ totalExpectedBatchProfit.toFixed(2) }}
+                          </td>
+                        </tr>
+                      </tfoot>
+                    </table>
+                  </div>
+                </div>
               </div>
 
               <!-- Descripción -->
@@ -1252,7 +1319,7 @@
                     <th class="py-2.5 px-3">Stock Mín.</th>
                     <th class="py-2.5 px-3">Costo (L.)</th>
                     <th class="py-2.5 px-3">Venta (L.)</th>
-                    <th class="py-2.5 px-3">Ganancia Est.</th>
+                    <th class="py-2.5 px-3">Rentabilidad Stock</th>
                     <th class="py-2.5 px-3">Código / SKU</th>
                     <th class="py-2.5 px-3">Código Barras</th>
                     <th class="py-2.5 px-3 text-right">Quitar</th>
@@ -1327,17 +1394,25 @@
                       />
                     </td>
 
-                    <!-- Ganancia Estimada por Variante -->
+                    <!-- Ganancia Estimada por Variante y Stock -->
                     <td class="py-2 px-3">
-                      <span 
-                        class="inline-block px-2 py-0.5 rounded text-[10px] font-black font-mono shrink-0"
-                        :class="calculateVariantProfit(v) >= 0 
-                          ? 'bg-emerald-50 text-emerald-700 border border-emerald-200/60' 
-                          : 'bg-rose-50 text-rose-700 border border-rose-200/60'"
-                        :title="newProductData.precio_incluye_isv ? 'Ganancia neta deduciendo 15% de ISV' : 'Ganancia directa sobre venta'"
-                      >
-                        {{ calculateVariantProfit(v) >= 0 ? '+' : '' }}L. {{ calculateVariantProfit(v).toFixed(2) }}
-                      </span>
+                      <div class="flex flex-col items-start gap-0.5">
+                        <span 
+                          class="inline-block px-2 py-0.5 rounded text-[10px] font-black font-mono shrink-0"
+                          :class="calculateVariantProfit(v) >= 0 
+                            ? 'bg-emerald-50 text-emerald-700 border border-emerald-200/60' 
+                            : 'bg-rose-50 text-rose-700 border border-rose-200/60'"
+                          :title="newProductData.precio_incluye_isv ? 'Ganancia neta por unidad deduciendo 15% de ISV' : 'Ganancia directa por unidad sobre venta'"
+                        >
+                          {{ calculateVariantProfit(v) >= 0 ? '+' : '' }}L. {{ calculateVariantProfit(v).toFixed(2) }} / ud
+                        </span>
+                        <span
+                          class="text-[10px] font-extrabold font-mono whitespace-nowrap"
+                          :class="calculateVariantTotalProfit(v) >= 0 ? 'text-emerald-700' : 'text-rose-600'"
+                        >
+                          {{ Number(v.stock) || 0 }} uds: {{ calculateVariantTotalProfit(v) >= 0 ? '+' : '' }}L. {{ calculateVariantTotalProfit(v).toFixed(2) }}
+                        </span>
+                      </div>
                     </td>
 
                     <!-- Código / SKU -->
@@ -1943,15 +2018,25 @@ const profitMarginPercent = computed(() => {
   return (unitExpectedProfit.value / ingresoNeto) * 100;
 });
 
-const calculateVariantProfit = (v) => {
-  const costo = (v.precio_costo !== undefined && v.precio_costo !== null && Number(v.precio_costo) > 0)
-    ? Number(v.precio_costo)
+const getVariantCost = (v) => {
+  return (v.precio_costo !== undefined && v.precio_costo !== null && v.precio_costo !== '')
+    ? (Number(v.precio_costo) || 0)
     : (Number(newProductData.precio_costo) || 0);
-  const ventaBase = Number(v.precio_venta) || Number(newProductData.precio_base) || 0;
-  const descPct = newProductData.aplica_descuento 
-    ? (Number(v.descuento_porcentaje !== undefined ? v.descuento_porcentaje : newProductData.descuento_porcentaje) || 0) 
+};
+
+const getVariantEffectivePrice = (v) => {
+  const ventaBase = (v.precio_venta !== undefined && v.precio_venta !== null && v.precio_venta !== '')
+    ? (Number(v.precio_venta) || 0)
+    : (Number(newProductData.precio_base) || 0);
+  const descPct = newProductData.aplica_descuento
+    ? (Number(v.descuento_porcentaje !== undefined ? v.descuento_porcentaje : newProductData.descuento_porcentaje) || 0)
     : 0;
-  const ventaReal = descPct > 0 ? (ventaBase * (1 - descPct / 100)) : ventaBase;
+  return descPct > 0 ? (ventaBase * (1 - descPct / 100)) : ventaBase;
+};
+
+const calculateVariantProfit = (v) => {
+  const costo = getVariantCost(v);
+  const ventaReal = getVariantEffectivePrice(v);
   const isvRate = 0.15;
   const ventaNeta = (newProductData.precio_incluye_isv && newProductData.tipo_impuesto !== 'EXENTO')
     ? (ventaReal / (1 + isvRate))
@@ -1959,22 +2044,51 @@ const calculateVariantProfit = (v) => {
   return parseFloat((ventaNeta - costo).toFixed(2));
 };
 
+const calculateVariantTotalProfit = (v) => {
+  const profitUnit = calculateVariantProfit(v);
+  const stock = Number(v.stock) || 0;
+  return parseFloat((profitUnit * stock).toFixed(2));
+};
+
+const getVariantInvestment = (v) => {
+  const costo = getVariantCost(v);
+  const stock = Number(v.stock) || 0;
+  return parseFloat((costo * stock).toFixed(2));
+};
+
+const getVariantExpectedRevenue = (v) => {
+  const ventaReal = getVariantEffectivePrice(v);
+  const stock = Number(v.stock) || 0;
+  return parseFloat((ventaReal * stock).toFixed(2));
+};
+
+const getVariantMarkupPercent = (v) => {
+  const costo = getVariantCost(v);
+  if (costo <= 0) return 0;
+  return (calculateVariantProfit(v) / costo) * 100;
+};
+
 const totalExpectedBatchProfit = computed(() => {
   return newProductData.variantes.reduce((sum, v) => {
-    const profitUnit = calculateVariantProfit(v);
-    const stock = Number(v.stock) || 0;
-    return sum + (profitUnit * stock);
+    return sum + calculateVariantTotalProfit(v);
   }, 0);
 });
 
 const totalBatchInvestment = computed(() => {
   return newProductData.variantes.reduce((sum, v) => {
-    const costo = (v.precio_costo !== undefined && v.precio_costo !== null && Number(v.precio_costo) > 0)
-      ? Number(v.precio_costo)
-      : (Number(newProductData.precio_costo) || 0);
-    const stock = Number(v.stock) || 0;
-    return sum + (costo * stock);
+    return sum + getVariantInvestment(v);
   }, 0);
+});
+
+const totalBatchExpectedRevenue = computed(() => {
+  return newProductData.variantes.reduce((sum, v) => {
+    return sum + getVariantExpectedRevenue(v);
+  }, 0);
+});
+
+const batchMarkupPercent = computed(() => {
+  if (totalBatchInvestment.value <= 0) return 0;
+  return (totalExpectedBatchProfit.value / totalBatchInvestment.value) * 100;
 });
 
 const onDiscountToggle = () => {
