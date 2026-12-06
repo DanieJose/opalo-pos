@@ -41,44 +41,104 @@
     >
       
       <!-- Barra de Búsqueda y Escáner de Código de Barras -->
-      <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col sm:flex-row items-center gap-3 mb-4">
-        <div class="relative flex-1 w-full">
-          <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400 text-lg">
-            🔍
-          </span>
-          <input 
-            ref="searchInputRef"
-            v-model="searchTerm" 
-            type="text" 
-            placeholder="Escanear código de barras o buscar prenda / accesorio... (Presiona Enter)"
-            @keydown.enter="handleBarcodeOrSearch"
-            class="w-full pl-11 pr-4 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-opalo-500 focus:border-transparent text-sm transition"
-          />
+      <div class="mb-4 space-y-2">
+        <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col sm:flex-row items-center gap-3">
+          <div class="relative flex-1 w-full">
+            <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400 text-lg">
+              🔍
+            </span>
+            <input 
+              ref="searchInputRef"
+              v-model="searchTerm" 
+              type="text" 
+              placeholder="Escanear código de barras o buscar prenda / accesorio... (Presiona Enter)"
+              @keydown.enter.prevent="handleBarcodeOrSearch"
+              class="w-full pl-11 pr-10 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-opalo-500 focus:border-transparent text-sm transition"
+            />
+            <button
+              v-if="searchTerm || lastNotFoundTerm"
+              type="button"
+              @click="clearScanAndFocus"
+              title="Limpiar para escanear otro producto"
+              class="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-700 cursor-pointer text-sm font-bold"
+            >
+              ✕
+            </button>
+          </div>
+
+          <button
+            v-if="isAdmin"
+            type="button"
+            @click="openQuickProductModal(searchTerm.trim())"
+            class="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-gradient-to-r from-opalo-600 to-rose-600 hover:from-opalo-700 hover:to-rose-700 text-white text-xs font-black transition flex items-center justify-center space-x-1.5 cursor-pointer shadow-sm shrink-0"
+            title="Agregar un producto rápido con código de barras para escanear"
+          >
+            <span>➕</span>
+            <span>Producto Rápido</span>
+          </button>
+
+          <button 
+            @click="loadProducts" 
+            class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition flex items-center space-x-1.5 cursor-pointer shrink-0"
+          >
+            <span>🔄</span>
+            <span>Actualizar</span>
+          </button>
+
+          <!-- Botón Salidas de Efectivo / Caja Chica -->
+          <button 
+            @click="openCashOutModal" 
+            class="px-4 py-2.5 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-900 text-xs font-extrabold transition flex items-center space-x-1.5 cursor-pointer shadow-xs shrink-0"
+            title="Registrar una salida o retiro de dinero en efectivo de la caja"
+          >
+            <span>💸</span>
+            <span>Salidas de Efectivo</span>
+            <span 
+              v-if="cashShift?.turno?.salidas_efectivo > 0" 
+              class="ml-1 bg-amber-200 text-amber-800 text-[10px] px-1.5 py-0.5 rounded-full font-black"
+            >
+              -L. {{ cashShift.turno.salidas_efectivo.toFixed(2) }}
+            </span>
+          </button>
         </div>
 
-        <button 
-          @click="loadProducts" 
-          class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition flex items-center space-x-1.5 cursor-pointer"
+        <!-- Barra Rápida Post-Escaneo: agregar otro producto rápido o registrar código no encontrado -->
+        <div
+          v-if="lastNotFoundTerm || scanFeedback"
+          class="px-3.5 py-2.5 rounded-2xl border flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs transition"
+          :class="lastNotFoundTerm
+            ? 'bg-amber-50 border-amber-200 text-amber-900'
+            : scanFeedback?.type === 'error'
+              ? 'bg-rose-50 border-rose-200 text-rose-800'
+              : 'bg-emerald-50 border-emerald-200 text-emerald-800'"
         >
-          <span>🔄</span>
-          <span>Actualizar</span>
-        </button>
+          <div class="flex items-center gap-2 font-bold">
+            <span>{{ lastNotFoundTerm ? '🔎' : scanFeedback?.type === 'error' ? '⚠️' : '✅' }}</span>
+            <span v-if="lastNotFoundTerm">
+              No se encontró "<span class="font-mono font-black">{{ lastNotFoundTerm }}</span>" en el catálogo.
+            </span>
+            <span v-else>{{ scanFeedback?.text }}</span>
+          </div>
 
-        <!-- Botón Salidas de Efectivo / Caja Chica -->
-        <button 
-          @click="openCashOutModal" 
-          class="px-4 py-2.5 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-900 text-xs font-extrabold transition flex items-center space-x-1.5 cursor-pointer shadow-xs shrink-0"
-          title="Registrar una salida o retiro de dinero en efectivo de la caja"
-        >
-          <span>💸</span>
-          <span>Salidas de Efectivo</span>
-          <span 
-            v-if="cashShift?.turno?.salidas_efectivo > 0" 
-            class="ml-1 bg-amber-200 text-amber-800 text-[10px] px-1.5 py-0.5 rounded-full font-black"
-          >
-            -L. {{ cashShift.turno.salidas_efectivo.toFixed(2) }}
-          </span>
-        </button>
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <button
+              v-if="isAdmin && (lastNotFoundTerm || scanFeedback?.type === 'success')"
+              type="button"
+              @click="openQuickProductModal(lastNotFoundTerm)"
+              class="px-3 py-1.5 rounded-xl bg-opalo-600 hover:bg-opalo-700 text-white font-black text-[11px] transition cursor-pointer flex items-center gap-1 shadow-xs"
+            >
+              <span>➕</span>
+              <span>{{ lastNotFoundTerm ? `Registrar "${lastNotFoundTerm}" Rápido` : 'Agregar Otro Producto Rápido' }}</span>
+            </button>
+            <button
+              type="button"
+              @click="clearScanAndFocus"
+              class="px-3 py-1.5 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 font-bold text-[11px] transition cursor-pointer"
+            >
+              {{ lastNotFoundTerm ? '🧹 Limpiar y Escanear Otro' : '🔍 Listo para Escanear Otro' }}
+            </button>
+          </div>
+        </div>
       </div>
 
       <!-- Filtro de Categorías -->
@@ -108,10 +168,28 @@
           <p class="text-xs font-semibold">Cargando inventario de Ópalo...</p>
         </div>
 
-        <div v-else-if="products.length === 0" class="flex flex-col items-center justify-center h-64 text-slate-400">
+        <div v-else-if="products.length === 0" class="flex flex-col items-center justify-center h-64 text-slate-400 text-center px-4">
           <span class="text-4xl mb-2">🛍️</span>
           <p class="text-sm font-bold text-slate-600">No se encontraron productos</p>
-          <p class="text-xs">Prueba con otra búsqueda o selecciona otra categoría</p>
+          <p class="text-xs mt-0.5">Prueba con otra búsqueda, escanea otro código o regístralo al instante</p>
+          <div class="flex flex-wrap items-center justify-center gap-2 mt-4">
+            <button
+              v-if="isAdmin"
+              type="button"
+              @click="openQuickProductModal(searchTerm.trim() || lastNotFoundTerm)"
+              class="px-4 py-2 rounded-xl bg-opalo-600 hover:bg-opalo-700 text-white text-xs font-black transition cursor-pointer shadow-sm flex items-center gap-1.5"
+            >
+              <span>➕</span>
+              <span>Agregar Producto Rápido{{ (searchTerm.trim() || lastNotFoundTerm) ? ` ("${searchTerm.trim() || lastNotFoundTerm}")` : '' }}</span>
+            </button>
+            <button
+              type="button"
+              @click="clearScanAndFocus"
+              class="px-4 py-2 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 text-xs font-bold transition cursor-pointer"
+            >
+              🧹 Mostrar Todos / Escanear Otro
+            </button>
+          </div>
         </div>
 
         <div v-else class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-3">
@@ -1429,6 +1507,201 @@
       </div>
     </div>
 
+    <!-- ===================================================================== -->
+    <!-- MODAL: REGISTRO RÁPIDO DE PRODUCTO PARA ESCANEAR EN CAJA POS          -->
+    <!-- ===================================================================== -->
+    <div v-if="isQuickProductModalOpen" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+      <div class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-slate-100 space-y-4 max-h-[92vh] overflow-y-auto">
+        <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-2xl bg-gradient-to-tr from-opalo-600 to-rose-500 text-white flex items-center justify-center text-xl shadow-md shadow-opalo-200">
+              ⚡
+            </div>
+            <div>
+              <h3 class="text-base font-black text-slate-900">Agregar Producto Rápido para Escaneo</h3>
+              <p class="text-xs text-slate-500">Crea el producto con su código de barras y vuelve a escanear al instante</p>
+            </div>
+          </div>
+          <button
+            type="button"
+            @click="closeQuickProductModal"
+            class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 font-bold flex items-center justify-center transition cursor-pointer"
+          >
+            ✕
+          </button>
+        </div>
+
+        <div v-if="quickProductSuccess" class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold flex items-center gap-2">
+          <span>✅</span>
+          <span>{{ quickProductSuccess }}</span>
+        </div>
+
+        <div v-if="quickProductError" class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold flex items-center gap-2">
+          <span>⚠️</span>
+          <span>{{ quickProductError }}</span>
+        </div>
+
+        <div class="space-y-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">
+              Código de Barras / SKU (Escanea aquí o déjalo vacío para autogenerar)
+            </label>
+            <input
+              ref="quickBarcodeInputRef"
+              v-model="quickProductForm.codigo_barras"
+              type="text"
+              placeholder="Escanea el código de barras..."
+              @keydown.enter.prevent="quickNameInputRef?.focus()"
+              class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-mono focus:bg-white focus:outline-none focus:ring-2 focus:ring-opalo-500"
+            />
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">
+              Nombre del Producto *
+            </label>
+            <input
+              ref="quickNameInputRef"
+              v-model="quickProductForm.nombre"
+              type="text"
+              placeholder="Ej: Vestido Satinado Negro / Aretes Dorados..."
+              class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-opalo-500"
+            />
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">
+                Categoría *
+              </label>
+              <select
+                v-model="quickProductForm.categoria_id"
+                class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 focus:bg-white focus:outline-none focus:ring-2 focus:ring-opalo-500"
+              >
+                <option value="" disabled>Selecciona una categoría</option>
+                <option v-for="cat in categories" :key="cat.id" :value="cat.id">
+                  {{ cat.nombre }}
+                </option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">
+                Impuesto (SAR)
+              </label>
+              <select
+                v-model="quickProductForm.tipo_impuesto"
+                class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 focus:bg-white focus:outline-none focus:ring-2 focus:ring-opalo-500"
+              >
+                <option value="ISV_15">Gravado 15% (Incluido)</option>
+                <option value="EXENTO">Exento de ISV (0%)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">
+                Precio Venta (L.) *
+              </label>
+              <input
+                v-model.number="quickProductForm.precio_base"
+                type="number"
+                step="0.01"
+                min="0.01"
+                placeholder="0.00"
+                class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold focus:bg-white focus:outline-none focus:ring-2 focus:ring-opalo-500"
+              />
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">
+                Costo (L.)
+              </label>
+              <input
+                v-model.number="quickProductForm.precio_costo"
+                type="number"
+                step="0.01"
+                min="0"
+                placeholder="0.00"
+                class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-opalo-500"
+              />
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">
+                Stock Inicial *
+              </label>
+              <input
+                v-model.number="quickProductForm.stock"
+                type="number"
+                min="0"
+                step="1"
+                placeholder="1"
+                class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold focus:bg-white focus:outline-none focus:ring-2 focus:ring-opalo-500"
+              />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-500 mb-1">
+                Talla
+              </label>
+              <input
+                v-model="quickProductForm.talla"
+                type="text"
+                placeholder="Única"
+                class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:bg-white focus:outline-none focus:ring-2 focus:ring-opalo-500"
+              />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-500 mb-1">
+                Color
+              </label>
+              <input
+                v-model="quickProductForm.color"
+                type="text"
+                placeholder="Estándar"
+                class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:bg-white focus:outline-none focus:ring-2 focus:ring-opalo-500"
+              />
+            </div>
+          </div>
+        </div>
+
+        <div class="pt-2 space-y-2">
+          <button
+            type="button"
+            @click="submitQuickProduct(true, false)"
+            :disabled="isSubmittingQuickProduct"
+            class="w-full py-3 bg-gradient-to-r from-opalo-600 to-rose-600 hover:from-opalo-700 hover:to-rose-700 disabled:opacity-60 text-white font-black rounded-xl text-xs transition cursor-pointer shadow-lg shadow-opalo-500/25 flex items-center justify-center gap-2"
+          >
+            <span>💾</span>
+            <span>{{ isSubmittingQuickProduct ? 'Guardando...' : 'Guardar, Agregar al Carrito y Escanear Otro' }}</span>
+          </button>
+
+          <div class="flex gap-2">
+            <button
+              type="button"
+              @click="submitQuickProduct(false, true)"
+              :disabled="isSubmittingQuickProduct"
+              class="flex-1 py-2.5 bg-slate-900 hover:bg-slate-800 disabled:opacity-60 text-white font-extrabold rounded-xl text-xs transition cursor-pointer flex items-center justify-center gap-1.5"
+            >
+              <span>⚡</span>
+              <span>Guardar y Registrar Otro Producto</span>
+            </button>
+            <button
+              type="button"
+              @click="closeQuickProductModal"
+              class="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl text-xs transition cursor-pointer"
+            >
+              Cerrar
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
   </div>
 </template>
 
@@ -1488,8 +1761,189 @@ const products = ref([]);
 const categories = ref([]);
 const selectedCategoryId = ref(null);
 const searchTerm = ref('');
+const lastNotFoundTerm = ref('');
+const scanFeedback = ref(null);
+let scanFeedbackTimer = null;
 const isLoadingProducts = ref(false);
 const searchInputRef = ref(null);
+
+const isAdmin = computed(() => String(user.value?.rol || '').toUpperCase() === 'ADMIN');
+
+const setScanFeedback = (type, text) => {
+  if (scanFeedbackTimer) clearTimeout(scanFeedbackTimer);
+  scanFeedback.value = { type, text };
+  scanFeedbackTimer = setTimeout(() => {
+    scanFeedback.value = null;
+  }, 4000);
+};
+
+const clearScanAndFocus = async () => {
+  searchTerm.value = '';
+  lastNotFoundTerm.value = '';
+  scanFeedback.value = null;
+  await loadProducts();
+  nextTick(() => {
+    searchInputRef.value?.focus();
+  });
+};
+
+// Registro Rápido de Producto desde POS para escanear al instante
+const isQuickProductModalOpen = ref(false);
+const isSubmittingQuickProduct = ref(false);
+const quickProductError = ref('');
+const quickProductSuccess = ref('');
+const quickBarcodeInputRef = ref(null);
+const quickNameInputRef = ref(null);
+
+const quickProductForm = reactive({
+  codigo_barras: '',
+  nombre: '',
+  categoria_id: '',
+  tipo_impuesto: 'ISV_15',
+  precio_base: '',
+  precio_costo: '',
+  stock: 1,
+  talla: 'Única',
+  color: 'Estándar'
+});
+
+const resetQuickProductForm = (prefillCode = '') => {
+  quickProductForm.codigo_barras = prefillCode || '';
+  quickProductForm.nombre = '';
+  quickProductForm.categoria_id = selectedCategoryId.value || categories.value[0]?.id || '';
+  quickProductForm.tipo_impuesto = 'ISV_15';
+  quickProductForm.precio_base = '';
+  quickProductForm.precio_costo = '';
+  quickProductForm.stock = 1;
+  quickProductForm.talla = 'Única';
+  quickProductForm.color = 'Estándar';
+};
+
+const openQuickProductModal = (prefillCode = '') => {
+  quickProductError.value = '';
+  quickProductSuccess.value = '';
+  resetQuickProductForm(typeof prefillCode === 'string' ? prefillCode.trim() : '');
+  isQuickProductModalOpen.value = true;
+  nextTick(() => {
+    if (quickProductForm.codigo_barras) {
+      quickNameInputRef.value?.focus();
+    } else {
+      quickBarcodeInputRef.value?.focus();
+    }
+  });
+};
+
+const closeQuickProductModal = () => {
+  isQuickProductModalOpen.value = false;
+  nextTick(() => {
+    searchInputRef.value?.focus();
+  });
+};
+
+const submitQuickProduct = async (addToCartAndClose = true, keepOpenForAnother = false) => {
+  quickProductError.value = '';
+  quickProductSuccess.value = '';
+
+  const nombre = (quickProductForm.nombre || '').trim();
+  const categoriaId = quickProductForm.categoria_id;
+  const precioBase = parseFloat(quickProductForm.precio_base);
+  const precioCosto = parseFloat(quickProductForm.precio_costo) || 0;
+  const stock = parseInt(quickProductForm.stock, 10);
+
+  if (!nombre) {
+    quickProductError.value = 'El nombre del producto es obligatorio.';
+    quickNameInputRef.value?.focus();
+    return;
+  }
+  if (!categoriaId) {
+    quickProductError.value = 'Selecciona una categoría.';
+    return;
+  }
+  if (isNaN(precioBase) || precioBase <= 0) {
+    quickProductError.value = 'Ingresa un precio de venta válido mayor a 0.';
+    return;
+  }
+  if (isNaN(stock) || stock < 0) {
+    quickProductError.value = 'El stock inicial debe ser 0 o mayor.';
+    return;
+  }
+
+  isSubmittingQuickProduct.value = true;
+  try {
+    const code = (quickProductForm.codigo_barras || '').trim();
+    const incluyeIsv = quickProductForm.tipo_impuesto !== 'EXENTO' ? 1 : 0;
+    const payload = {
+      nombre,
+      categoria_id: Number(categoriaId),
+      precio_costo: precioCosto,
+      precio_base: precioBase,
+      tipo_impuesto: quickProductForm.tipo_impuesto,
+      precio_incluye_isv: incluyeIsv,
+      variantes: [
+        {
+          sku: code || undefined,
+          codigo_barras: code || null,
+          talla: (quickProductForm.talla || '').trim() || 'Única',
+          color: (quickProductForm.color || '').trim() || 'Estándar',
+          stock,
+          stock_minimo: 3,
+          precio_costo: precioCosto,
+          precio_venta: precioBase,
+          precio_incluye_isv: incluyeIsv
+        }
+      ]
+    };
+
+    const res = await apiFetch('/productos', {
+      method: 'POST',
+      body: payload
+    });
+
+    if (res && res.success && res.data) {
+      const createdProd = res.data;
+      const createdVariant = createdProd.variantes?.[0];
+      lastNotFoundTerm.value = '';
+      await loadProducts();
+
+      if (addToCartAndClose && createdVariant) {
+        if (createdVariant.stock > 0) {
+          addItem(
+            {
+              ...createdVariant,
+              precio_incluye_isv: incluyeIsv
+            },
+            {
+              id: createdProd.id,
+              nombre: createdProd.nombre,
+              precio_base: createdProd.precio_base,
+              tipo_impuesto: quickProductForm.tipo_impuesto,
+              precio_incluye_isv: incluyeIsv
+            },
+            1
+          );
+        }
+        searchTerm.value = '';
+        isQuickProductModalOpen.value = false;
+        setScanFeedback('success', `"${createdProd.nombre}" guardado${createdVariant.stock > 0 ? ' y agregado al carrito' : ''}. Listo para escanear otro.`);
+        nextTick(() => {
+          searchInputRef.value?.focus();
+        });
+      } else if (keepOpenForAnother) {
+        resetQuickProductForm('');
+        quickProductSuccess.value = `"${createdProd.nombre}" guardado. Escanea o escribe el siguiente producto.`;
+        nextTick(() => {
+          quickBarcodeInputRef.value?.focus();
+        });
+      }
+    } else {
+      quickProductError.value = res?.message || 'Error al guardar producto rápido.';
+    }
+  } catch (err) {
+    quickProductError.value = err?.data?.message || err?.message || 'Error al registrar el producto.';
+  } finally {
+    isSubmittingQuickProduct.value = false;
+  }
+};
 
 // Modales
 const isVariantModalOpen = ref(false);
@@ -1666,13 +2120,26 @@ const selectVariantAndAdd = (variante) => {
     alert(res.message);
   } else {
     isVariantModalOpen.value = false;
+    setScanFeedback('success', `${activeProduct.value?.nombre || 'Producto'} agregado. Listo para escanear otro.`);
+    nextTick(() => {
+      searchInputRef.value?.focus();
+    });
   }
 };
 
 // Escáner de código de barras o búsqueda rápida
 const handleBarcodeOrSearch = async () => {
   const term = searchTerm.value.trim();
-  if (!term) return;
+  if (!term) {
+    lastNotFoundTerm.value = '';
+    await loadProducts();
+    nextTick(() => {
+      searchInputRef.value?.focus();
+    });
+    return;
+  }
+
+  lastNotFoundTerm.value = '';
 
   try {
     // 1. Intentar buscar como código de barras / SKU directo para caja
@@ -1697,14 +2164,31 @@ const handleBarcodeOrSearch = async () => {
       );
       if (res.success) {
         searchTerm.value = '';
-        return;
+        setScanFeedback('success', `Agregado: ${v.producto_nombre} (${v.talla}/${v.color}) — Listo para escanear otro`);
+        if (products.value.length === 0) {
+          loadProducts();
+        }
+      } else {
+        searchTerm.value = '';
+        setScanFeedback('error', res.message || 'No se pudo agregar al carrito');
       }
+      nextTick(() => {
+        searchInputRef.value?.focus();
+      });
+      return;
     }
   } catch (e) {
     // No fue código exacto, filtrar por catálogo de texto
   }
 
-  loadProducts();
+  await loadProducts();
+  if (products.value.length === 0) {
+    lastNotFoundTerm.value = term;
+  }
+  nextTick(() => {
+    searchInputRef.value?.focus();
+    searchInputRef.value?.select?.();
+  });
 };
 
 // Apertura del modal de cobro
