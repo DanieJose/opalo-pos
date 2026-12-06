@@ -77,11 +77,13 @@ class TicketPrinter {
       pw.Page(
         pageFormat: format,
         build: (pw.Context context) {
-          return pw.Container(
-            padding: const pw.EdgeInsets.symmetric(horizontal: 4, vertical: 6),
-            child: pw.Column(
-              crossAxisAlignment: pw.CrossAxisAlignment.center,
-              children: [
+          return pw.Center(
+            child: pw.Container(
+              width: 70 * PdfPageFormat.mm,
+              padding: const pw.EdgeInsets.symmetric(horizontal: 3, vertical: 6),
+              child: pw.Column(
+                crossAxisAlignment: pw.CrossAxisAlignment.center,
+                children: [
                 // Encabezado
                 pw.Text(
                   nombreEmpresa,
@@ -108,7 +110,7 @@ class TicketPrinter {
                   style: const pw.TextStyle(fontSize: 8),
                 ),
                 pw.SizedBox(height: 4),
-                pw.Divider(borderStyle: pw.BorderStyle.dashed, thickness: 0.8),
+                pw.Divider(thickness: 0.6, color: PdfColors.black),
 
                 // Cajero y Cliente
                 _buildPdfRow('Cajero:', cajero),
@@ -131,7 +133,7 @@ class TicketPrinter {
                 ],
 
                 pw.SizedBox(height: 4),
-                pw.Divider(borderStyle: pw.BorderStyle.dashed, thickness: 0.8),
+                pw.Divider(thickness: 0.6, color: PdfColors.black),
 
                 // Lista de Artículos
                 pw.Align(
@@ -178,7 +180,7 @@ class TicketPrinter {
                 }),
 
                 pw.SizedBox(height: 4),
-                pw.Divider(borderStyle: pw.BorderStyle.dashed, thickness: 0.8),
+                pw.Divider(thickness: 0.6, color: PdfColors.black),
 
                 // Desglose SAR Honduras (coincide con la Web)
                 _buildPdfRow('Subtotal Gravable (15%):', 'L. ${receipt.subtotal.toStringAsFixed(2)}'),
@@ -232,6 +234,7 @@ class TicketPrinter {
                 ),
               ],
             ),
+            ),
           );
         },
       ),
@@ -245,8 +248,12 @@ class TicketPrinter {
       padding: const pw.EdgeInsets.symmetric(vertical: 0.8),
       child: pw.Row(
         mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+        crossAxisAlignment: pw.CrossAxisAlignment.start,
         children: [
-          pw.Text(label, style: const pw.TextStyle(fontSize: 8)),
+          pw.Expanded(
+            child: pw.Text(label, style: const pw.TextStyle(fontSize: 8)),
+          ),
+          pw.SizedBox(width: 6),
           pw.Text(value, style: pw.TextStyle(fontSize: 8, fontWeight: pw.FontWeight.bold)),
         ],
       ),

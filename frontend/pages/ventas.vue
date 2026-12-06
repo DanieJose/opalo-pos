@@ -858,7 +858,7 @@
       <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-slate-100 flex flex-col items-center">
         
         <!-- Contenedor del Comprobante Térmico -->
-        <div id="thermal-return-receipt" class="w-full font-mono text-[11px] text-slate-800 border-b border-dashed border-slate-300 pb-4">
+        <div id="thermal-return-receipt" class="w-full max-w-[74mm] mx-auto font-mono text-[11px] text-slate-800 border-b border-slate-300 pb-4">
           <div class="text-center mb-3">
             <img 
               v-if="companyConfig?.logo_url && !logoError" 
@@ -878,7 +878,7 @@
             <p class="text-[9px] text-slate-400">{{ activeReturnReceipt?.created_at ? new Date(activeReturnReceipt.created_at).toLocaleString('es-HN') : new Date().toLocaleString('es-HN') }}</p>
           </div>
 
-          <div class="border-t border-b border-dashed border-slate-200 py-1.5 my-2 text-[10px]">
+          <div class="border-t border-b border-slate-300 py-1.5 my-2 text-[10px]">
             <p><strong>Cajero:</strong> {{ activeReturnReceipt?.cajero_nombre }}</p>
             <p><strong>Cliente:</strong> {{ activeReturnReceipt?.cliente_nombre || 'Consumidor Final' }}</p>
             <p><strong>Motivo:</strong> {{ activeReturnReceipt?.motivo }}</p>
@@ -888,14 +888,14 @@
           <!-- Prendas Devueltas -->
           <div class="space-y-1 my-2">
             <p class="text-[9px] uppercase font-bold text-slate-400">Artículos Reintegrados:</p>
-            <div v-for="it in activeReturnReceipt?.items" :key="it.id" class="flex justify-between border-b border-dotted border-slate-200 pb-1">
+            <div v-for="it in activeReturnReceipt?.items" :key="it.id" class="flex justify-between border-b border-slate-200 pb-1">
               <span class="truncate mr-2">{{ it.cantidad }}x {{ it.producto_nombre }} ({{ it.talla }}/{{ it.color }})</span>
               <span class="font-bold shrink-0">L. {{ (parseFloat(it.total_linea || it.subtotal || 0)).toFixed(2) }}</span>
             </div>
           </div>
 
           <!-- Total Reembolsado -->
-          <div class="border-t border-dashed border-slate-300 pt-2 space-y-1 text-right">
+          <div class="border-t border-slate-300 pt-2 space-y-1 text-right">
             <div class="flex justify-between">
               <span>Subtotal Reembolsado:</span>
               <span>L. {{ parseFloat(activeReturnReceipt?.monto_subtotal || 0).toFixed(2) }}</span>
@@ -910,7 +910,7 @@
             </div>
           </div>
 
-          <div class="text-center mt-4 text-[9px] text-slate-400 pt-2 border-t border-dashed border-slate-200">
+          <div class="text-center mt-4 text-[9px] text-slate-400 pt-2 border-t border-slate-200">
             <p>Artículos reintegrados al inventario de Ópalo.</p>
             <p>Conserva este comprobante para cualquier aclaración.</p>
           </div>
@@ -1564,6 +1564,8 @@ const openReturnReceipt = (dev) => {
   isReturnReceiptModalOpen.value = true;
 };
 
+const { printThermalDocument } = useThermalPrint();
+
 // Imprimir Comprobante de Devolución en formato Térmico (80mm)
 const printReturnReceipt = () => {
   const receiptEl = document.getElementById('thermal-return-receipt');
@@ -1572,118 +1574,6 @@ const printReturnReceipt = () => {
     return;
   }
   printThermalDocument(receiptEl.innerHTML, `Comprobante de Devolución - ${activeReturnReceipt.value?.numero_devolucion || 'DEV'}`);
-};
-
-// Impresora Térmica Reutilizable (80mm) con aislamiento sin pantalla en blanco
-const printThermalDocument = (htmlContent, title = 'Impresión') => {
-  let printFrame = document.getElementById('ventas-print-frame');
-  if (printFrame) printFrame.remove();
-
-  printFrame = document.createElement('iframe');
-  printFrame.id = 'ventas-print-frame';
-  printFrame.style.position = 'fixed';
-  printFrame.style.right = '0';
-  printFrame.style.bottom = '0';
-  printFrame.style.width = '80mm';
-  printFrame.style.height = '600px';
-  printFrame.style.border = 'none';
-  printFrame.style.opacity = '0.01'; // Permite que Chromium renderice completamente el documento
-  printFrame.style.pointerEvents = 'none';
-  printFrame.style.zIndex = '-9999';
-  document.body.appendChild(printFrame);
-
-  const doc = printFrame.contentWindow.document;
-  doc.open();
-  doc.write(`
-    <!DOCTYPE html>
-    <html lang="es">
-    <head>
-      <meta charset="UTF-8">
-      <title>${title}</title>
-      <style>
-        @page { size: 80mm auto; margin: 0; }
-        @media print {
-          html, body {
-            margin: 0 !important;
-            padding: 0 !important;
-            width: 80mm !important;
-            background: #ffffff !important;
-            color: #000000 !important;
-          }
-        }
-        body {
-          font-family: 'Courier New', Courier, monospace, ui-monospace;
-          font-size: 11px;
-          line-height: 1.35;
-          width: 76mm;
-          margin: 0 auto;
-          padding: 8px 4px 16px 4px;
-          color: #111827;
-          background: #ffffff;
-          -webkit-print-color-adjust: exact;
-          print-color-adjust: exact;
-        }
-        * { box-sizing: border-box; margin: 0; padding: 0; }
-        img { max-height: 48px; max-width: 140px; display: block; margin: 0 auto 6px auto; filter: grayscale(100%); }
-        .text-center { text-align: center; }
-        .text-right { text-align: right; }
-        .text-left { text-align: left; }
-        .font-bold { font-weight: bold; }
-        .font-black { font-weight: 900; }
-        .flex { display: flex; }
-        .justify-between { justify-content: space-between; }
-        .grid { display: grid; }
-        .grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-        .gap-4 { gap: 16px; }
-        .border-t { border-top: 1px solid #cbd5e1; }
-        .border-b { border-bottom: 1px solid #cbd5e1; }
-        .border-dashed { border-style: dashed; }
-        .border-dotted { border-style: dotted; }
-        .py-1 { padding-top: 4px; padding-bottom: 4px; }
-        .p-2 { padding: 8px; }
-        .my-1 { margin-top: 4px; margin-bottom: 4px; }
-        .my-1\\.5 { margin-top: 6px; margin-bottom: 6px; }
-        .my-2 { margin-top: 8px; margin-bottom: 8px; }
-        .pt-1 { padding-top: 4px; }
-        .pt-4 { padding-top: 16px; }
-        .mt-1 { margin-top: 4px; }
-        .mt-2 { margin-top: 8px; }
-        .mt-4 { margin-top: 16px; }
-        .mt-8 { margin-top: 32px; }
-        .mb-1 { margin-bottom: 4px; }
-        .mb-2 { margin-bottom: 8px; }
-        .text-xs { font-size: 12px; }
-        .text-sm { font-size: 13px; }
-        .text-\\[11px\\] { font-size: 11px; }
-        .text-\\[10px\\] { font-size: 10px; }
-        .text-\\[9px\\] { font-size: 9px; }
-        .text-\\[8px\\] { font-size: 8px; }
-        .uppercase { text-transform: uppercase; }
-        .tracking-wider { letter-spacing: 0.05em; }
-        .font-mono { font-family: monospace; }
-        .text-rose-700 { color: #be123c; }
-        .text-rose-800 { color: #9f1239; }
-        .text-blue-800 { color: #1e40af; }
-        .text-emerald-700 { color: #047857; }
-        .bg-slate-50 { background-color: #f8fafc; }
-      </style>
-    </head>
-    <body>
-      ${htmlContent}
-    </body>
-    </html>
-  `);
-  doc.close();
-
-  setTimeout(() => {
-    try {
-      printFrame.contentWindow.focus();
-      printFrame.contentWindow.print();
-    } catch (e) {
-      console.error('Error al imprimir documento:', e);
-      window.print();
-    }
-  }, 350);
 };
 
 // Confirmar y Procesar Finalización del Día (Cierre de Caja)
@@ -1871,15 +1761,15 @@ const printSaleReceipt = () => {
 
   const s = activeSaleDetail.value;
   const itemsHtml = (s.items || []).map(it => `
-    <div style="border-bottom: 1px dotted #cbd5e1; padding-bottom: 4px; margin-bottom: 4px;">
-      <div style="display: flex; justify-content: space-between;">
+    <div style="border-bottom: 1px solid #000000; padding-bottom: 4px; margin-bottom: 4px;">
+      <div style="display: flex; justify-content: space-between; width: 100%; gap: 6px;">
         <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-right: 8px;">
           ${it.cantidad}x ${it.producto_nombre} (${it.talla}/${it.color})
         </span>
         <span style="font-weight: bold; flex-shrink: 0;">L. ${(parseFloat(it.precio_unitario) * it.cantidad).toFixed(2)}</span>
       </div>
       ${it.descuento > 0 ? `
-        <div style="display: flex; justify-content: space-between; font-size: 9px; color: #047857; padding-left: 8px;">
+        <div style="display: flex; justify-content: space-between; width: 100%; font-size: 9px; padding-left: 8px;">
           <span>↳ Rebaja / Descuento:</span>
           <span>- L. ${parseFloat(it.descuento).toFixed(2)}</span>
         </div>
@@ -1889,11 +1779,11 @@ const printSaleReceipt = () => {
 
   const saleHtml = `
     <div class="text-center" style="margin-bottom: 8px;">
-      <h2 style="font-size: 14px; font-weight: 900; margin: 0;">${companyConfig.value?.nombre_empresa || 'ÓPALO ACCESORIOS'}</h2>
-      <p style="font-size: 10px; color: #64748b; margin: 2px 0;">${companyConfig.value?.direccion || 'Tocoa, Colón • Honduras'}</p>
+      <h2 style="font-size: 13px; font-weight: 900; margin: 0;">${companyConfig.value?.nombre_empresa || 'ÓPALO ACCESORIOS'}</h2>
+      <p style="font-size: 10px; margin: 2px 0;">${companyConfig.value?.direccion || 'Tocoa, Colón • Honduras'}</p>
       <p style="font-size: 10px; font-weight: bold; margin: 2px 0;">RTN: ${companyConfig.value?.rtn || '02091995001230'}</p>
       <p style="font-size: 10px; font-weight: bold; margin-top: 4px;">Factura: ${s.numero_factura}</p>
-      <p style="font-size: 9px; color: #64748b;">${new Date(s.created_at).toLocaleString('es-HN')}</p>
+      <p style="font-size: 9px;">${new Date(s.created_at).toLocaleString('es-HN')}</p>
     </div>
 
     <div class="border-t border-b" style="font-size: 10px; padding: 6px 0;">
@@ -1902,10 +1792,10 @@ const printSaleReceipt = () => {
       ${s.cliente_rtn ? `<p><strong>RTN Cliente:</strong> ${s.cliente_rtn}</p>` : ''}
       <p><strong>Método:</strong> ${s.metodo_pago} ${s.banco_transferencia ? `(${s.banco_transferencia})` : ''}</p>
       ${s.metodo_pago === 'MIXTO' ? `
-        <div style="padding-left: 8px; border-left: 2px solid #a855f7; margin-top: 4px; font-size: 9px;">
-          ${Number(s.monto_efectivo) > 0 ? `<div class="flex"><span>↳ Efectivo:</span><span class="font-bold">L. ${Number(s.monto_efectivo).toFixed(2)}</span></div>` : ''}
-          ${Number(s.monto_tarjeta) > 0 ? `<div class="flex"><span>↳ Tarjeta POS:</span><span class="font-bold">L. ${Number(s.monto_tarjeta).toFixed(2)}</span></div>` : ''}
-          ${Number(s.monto_transferencia) > 0 ? `<div class="flex"><span>↳ Transf. (${s.banco_transferencia || 'Banco'}):</span><span class="font-bold">L. ${Number(s.monto_transferencia).toFixed(2)}</span></div>` : ''}
+        <div style="padding-left: 8px; margin-top: 4px; font-size: 9px;">
+          ${Number(s.monto_efectivo) > 0 ? `<div class="flex justify-between"><span>↳ Efectivo:</span><span class="font-bold">L. ${Number(s.monto_efectivo).toFixed(2)}</span></div>` : ''}
+          ${Number(s.monto_tarjeta) > 0 ? `<div class="flex justify-between"><span>↳ Tarjeta POS:</span><span class="font-bold">L. ${Number(s.monto_tarjeta).toFixed(2)}</span></div>` : ''}
+          ${Number(s.monto_transferencia) > 0 ? `<div class="flex justify-between"><span>↳ Transf. (${s.banco_transferencia || 'Banco'}):</span><span class="font-bold">L. ${Number(s.monto_transferencia).toFixed(2)}</span></div>` : ''}
         </div>
       ` : ''}
     </div>
@@ -1914,22 +1804,22 @@ const printSaleReceipt = () => {
       ${itemsHtml}
     </div>
 
-    <div class="border-t" style="text-align: right; padding-top: 6px;">
-      <div class="flex"><span>Subtotal Gravable (15%):</span><span>L. ${parseFloat(s.subtotal || 0).toFixed(2)}</span></div>
-      <div class="flex"><span>ISV (15%):</span><span>L. ${parseFloat(s.isv_15 || 0).toFixed(2)}</span></div>
-      <div class="flex" style="color: #64748b;"><span>Subtotal Gravable (18%):</span><span>L. 0.00</span></div>
-      <div class="flex" style="color: #64748b;"><span>ISV (18%):</span><span>L. 0.00</span></div>
-      <div class="flex" style="font-weight: bold; color: ${s.total_descuento > 0 ? '#047857' : '#64748b'};">
-        <span>Descuentos y Rebajas Otorgados:</span><span>${s.total_descuento > 0 ? `- L. ${parseFloat(s.total_descuento).toFixed(2)}` : 'L. 0.00'}</span>
+    <div class="border-t" style="padding-top: 6px;">
+      <div class="flex justify-between"><span>Subtotal Gravable (15%):</span><span>L. ${parseFloat(s.subtotal || 0).toFixed(2)}</span></div>
+      <div class="flex justify-between"><span>ISV (15%):</span><span>L. ${parseFloat(s.isv_15 || 0).toFixed(2)}</span></div>
+      <div class="flex justify-between"><span>Subtotal Gravable (18%):</span><span>L. 0.00</span></div>
+      <div class="flex justify-between"><span>ISV (18%):</span><span>L. 0.00</span></div>
+      <div class="flex justify-between" style="font-weight: bold;">
+        <span>Descuentos Otorgados:</span><span>${s.total_descuento > 0 ? `- L. ${parseFloat(s.total_descuento).toFixed(2)}` : 'L. 0.00'}</span>
       </div>
-      <div class="flex" style="font-size: 12px; font-weight: 900; border-top: 1px solid #cbd5e1; padding-top: 4px; margin-top: 4px;">
+      <div class="flex justify-between" style="font-size: 12px; font-weight: 900; border-top: 1px solid #000000; padding-top: 4px; margin-top: 4px;">
         <span>TOTAL A PAGAR:</span><span>L. ${parseFloat(s.total || 0).toFixed(2)}</span>
       </div>
-      <div class="flex" style="font-size: 10px; color: #64748b;"><span>Recibido:</span><span>L. ${parseFloat(s.monto_recibido || s.total).toFixed(2)}</span></div>
-      <div class="flex" style="font-size: 10px; color: #64748b;"><span>Cambio:</span><span>L. ${parseFloat(s.cambio || 0).toFixed(2)}</span></div>
+      <div class="flex justify-between" style="font-size: 10px;"><span>Recibido:</span><span>L. ${parseFloat(s.monto_recibido || s.total).toFixed(2)}</span></div>
+      <div class="flex justify-between" style="font-size: 10px;"><span>Cambio:</span><span>L. ${parseFloat(s.cambio || 0).toFixed(2)}</span></div>
     </div>
 
-    <div class="text-center" style="margin-top: 12px; font-size: 9px; color: #64748b; white-space: pre-line;">
+    <div class="text-center" style="margin-top: 12px; font-size: 9px; white-space: pre-line;">
       <p>${companyConfig.value?.mensaje_ticket_pie || '¡Gracias por su compra en Ópalo Accesorios!\nNo se aceptan devoluciones sin este recibo.'}</p>
     </div>
   `;

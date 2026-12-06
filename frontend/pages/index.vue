@@ -880,7 +880,7 @@
       <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-slate-100 flex flex-col items-center">
         
         <!-- Contenedor del Ticket Imprimible -->
-        <div id="thermal-receipt" class="w-full font-mono text-[11px] text-slate-800 border-b border-dashed border-slate-300 pb-4">
+        <div id="thermal-receipt" class="w-full max-w-[74mm] mx-auto font-mono text-[11px] text-slate-800 border-b border-slate-300 pb-4">
           <div class="text-center mb-3">
             <img 
               v-if="companyConfig?.logo_url && !logoError" 
@@ -897,7 +897,7 @@
             <p class="text-[9px] text-slate-400">{{ completedSale?.fecha }}</p>
           </div>
 
-          <div class="border-t border-b border-dashed border-slate-200 py-1.5 my-2 text-[10px]">
+          <div class="border-t border-b border-slate-300 py-1.5 my-2 text-[10px]">
             <p><strong>Cajero:</strong> {{ user?.nombre }}</p>
             <p><strong>Cliente:</strong> {{ customer ? customer.nombre : (completedSale?.cliente_nombre || 'Consumidor Final') }}</p>
             <p v-if="customer?.rtn_dni || completedSale?.cliente_rtn">
@@ -906,7 +906,7 @@
             <p><strong>Método de Pago:</strong> {{ completedSale?.metodo_pago }} {{ completedSale?.banco_transferencia ? `(${completedSale.banco_transferencia})` : '' }}</p>
             
             <!-- Desglose impreso si fue pago MIXTO -->
-            <div v-if="completedSale?.metodo_pago === 'MIXTO'" class="mt-1 pl-2 text-[9px] text-slate-700 border-l-2 border-purple-500 space-y-0.5">
+            <div v-if="completedSale?.metodo_pago === 'MIXTO'" class="mt-1 pl-2 text-[9px] text-slate-700 space-y-0.5">
               <div v-if="Number(completedSale?.monto_efectivo) > 0" class="flex justify-between">
                 <span>↳ Efectivo:</span>
                 <span class="font-bold">L. {{ Number(completedSale.monto_efectivo).toFixed(2) }}</span>
@@ -924,7 +924,7 @@
 
           <!-- Tabla de Artículos -->
           <div class="space-y-1 my-2">
-            <div v-for="it in completedSale?.items" :key="it.variante_id" class="border-b border-dotted border-slate-200 pb-1">
+            <div v-for="it in completedSale?.items" :key="it.variante_id" class="border-b border-slate-200 pb-1">
               <div class="flex justify-between">
                 <span class="truncate mr-2">{{ it.cantidad }}x {{ it.nombre }}</span>
                 <span class="font-bold shrink-0">L. {{ (it.precio_unitario * it.cantidad).toFixed(2) }}</span>
@@ -937,7 +937,7 @@
           </div>
 
           <!-- Desglose de Totales SAR (ISV 15% e ISV 18%) -->
-          <div class="border-t border-dashed border-slate-300 pt-2 space-y-1 text-right">
+          <div class="border-t border-slate-300 pt-2 space-y-1 text-right">
             <div class="flex justify-between">
               <span>Subtotal Gravable (15%):</span>
               <span>L. {{ completedSale?.subtotal?.toFixed(2) }}</span>
@@ -1785,146 +1785,7 @@ const submitSale = async () => {
   }
 };
 
-const printThermalDocument = (htmlContent, title = 'Impresión') => {
-  // Buscar o crear iframe dedicado exclusivamente a la impresión del ticket térmico
-  let printFrame = document.getElementById('receipt-print-frame');
-  if (printFrame) {
-    printFrame.remove();
-  }
-
-  printFrame = document.createElement('iframe');
-  printFrame.id = 'receipt-print-frame';
-  printFrame.style.position = 'fixed';
-  printFrame.style.right = '0';
-  printFrame.style.bottom = '0';
-  printFrame.style.width = '80mm';
-  printFrame.style.height = '600px';
-  printFrame.style.border = 'none';
-  printFrame.style.opacity = '0.01'; // Permite que el motor de renderizado de Chromium procese el documento sin dejarlo en blanco
-  printFrame.style.pointerEvents = 'none';
-  printFrame.style.zIndex = '-9999';
-  document.body.appendChild(printFrame);
-
-  const doc = printFrame.contentWindow.document;
-  doc.open();
-  doc.write(`
-    <!DOCTYPE html>
-    <html lang="es">
-    <head>
-      <meta charset="UTF-8">
-      <title>${title}</title>
-      <style>
-        @page {
-          size: 80mm auto;
-          margin: 0;
-        }
-        @media print {
-          html, body {
-            margin: 0 !important;
-            padding: 0 !important;
-            width: 80mm !important;
-            background: #ffffff !important;
-            color: #000000 !important;
-          }
-        }
-        body {
-          font-family: 'Courier New', Courier, monospace, ui-monospace;
-          font-size: 11px;
-          line-height: 1.35;
-          width: 76mm;
-          margin: 0 auto;
-          padding: 8px 4px 16px 4px;
-          color: #111827;
-          background: #ffffff;
-          -webkit-print-color-adjust: exact;
-          print-color-adjust: exact;
-        }
-        * {
-          box-sizing: border-box;
-          margin: 0;
-          padding: 0;
-        }
-        img {
-          max-height: 48px;
-          max-width: 140px;
-          display: block;
-          margin: 0 auto 6px auto;
-          filter: grayscale(100%);
-        }
-        .text-center { text-align: center; }
-        .text-right { text-align: right; }
-        .text-left { text-align: left; }
-        .font-bold { font-weight: bold; }
-        .font-black { font-weight: 900; }
-        .flex { display: flex; }
-        .justify-between { justify-content: space-between; }
-        .items-center { align-items: center; }
-        .grid { display: grid; }
-        .grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-        .gap-4 { gap: 16px; }
-        .border-t { border-top: 1px solid #cbd5e1; }
-        .border-b { border-bottom: 1px solid #cbd5e1; }
-        .border-b-2 { border-bottom: 2px solid #111827; }
-        .border-dashed { border-style: dashed; }
-        .border-dotted { border-style: dotted; }
-        .py-1 { padding-top: 4px; padding-bottom: 4px; }
-        .py-1\\.5 { padding-top: 6px; padding-bottom: 6px; }
-        .py-2 { padding-top: 8px; padding-bottom: 8px; }
-        .p-2 { padding: 8px; }
-        .my-1 { margin-top: 4px; margin-bottom: 4px; }
-        .my-1\\.5 { margin-top: 6px; margin-bottom: 6px; }
-        .my-2 { margin-top: 8px; margin-bottom: 8px; }
-        .pt-1 { padding-top: 4px; }
-        .pt-2 { padding-top: 8px; }
-        .pt-4 { padding-top: 16px; }
-        .mb-1 { margin-bottom: 4px; }
-        .mb-2 { margin-bottom: 8px; }
-        .mb-3 { margin-bottom: 12px; }
-        .mt-1 { margin-top: 4px; }
-        .mt-2 { margin-top: 8px; }
-        .mt-3 { margin-top: 12px; }
-        .mt-4 { margin-top: 16px; }
-        .mt-8 { margin-top: 32px; }
-        .text-xs { font-size: 12px; }
-        .text-sm { font-size: 13px; }
-        .text-\\[10px\\] { font-size: 10px; }
-        .text-\\[9px\\] { font-size: 9px; }
-        .text-\\[8px\\] { font-size: 8px; }
-        .uppercase { text-transform: uppercase; }
-        .tracking-wider { letter-spacing: 0.05em; }
-        .tracking-tight { letter-spacing: -0.025em; }
-        .truncate {
-          white-space: nowrap;
-          overflow: hidden;
-          text-overflow: ellipsis;
-        }
-        .shrink-0 { flex-shrink: 0; }
-        .break-all { word-break: break-all; }
-        .whitespace-pre-line { white-space: pre-line; }
-        .space-y-1 > * + * { margin-top: 4px; }
-        .space-y-1\\.5 > * + * { margin-top: 6px; }
-        .space-y-0\\.5 > * + * { margin-top: 2px; }
-        .pl-2 { padding-left: 8px; }
-      </style>
-    </head>
-    <body>
-      ${htmlContent}
-    </body>
-    </html>
-  `);
-  doc.close();
-
-  // Esperar a que se procese el renderizado y el logo antes de disparar la impresión
-  setTimeout(() => {
-    try {
-      printFrame.contentWindow.focus();
-      printFrame.contentWindow.print();
-    } catch (e) {
-      console.error('Error al imprimir documento:', e);
-      window.print();
-    }
-  }, 350);
-};
+const { printThermalDocument } = useThermalPrint();
 
 const printReceipt = () => {
   const receiptEl = document.getElementById('thermal-receipt');
@@ -2240,21 +2101,23 @@ onMounted(() => {
     visibility: hidden;
   }
   #thermal-receipt, #thermal-receipt *,
-  #receipt-print-frame {
+  #opalo-thermal-print-frame {
     visibility: visible !important;
   }
-  #receipt-print-frame {
+  #opalo-thermal-print-frame {
     display: block !important;
     opacity: 1 !important;
     position: static !important;
   }
   #thermal-receipt {
     position: fixed !important;
-    left: 0 !important;
+    left: 50% !important;
+    transform: translateX(-50%) !important;
     top: 0 !important;
-    width: 80mm !important;
-    margin: 0 !important;
-    padding: 4mm !important;
+    width: 72mm !important;
+    max-width: 100% !important;
+    margin: 0 auto !important;
+    padding: 3mm !important;
     background: #ffffff !important;
     color: #000000 !important;
     z-index: 999999 !important;
