@@ -2,6 +2,7 @@ const db = require('../config/db');
 const { successResponse, errorResponse } = require('../utils/response');
 const { logActivity } = require('../utils/logger.service');
 const { emitEvent } = require('../config/socket');
+const { saveUploadedFileToDb } = require('../utils/fileStorage.service');
 const fs = require('fs');
 const path = require('path');
 
@@ -52,6 +53,13 @@ const uploadCompanyLogo = async (req, res, next) => {
         message: 'No se ha seleccionado ningún archivo de imagen para el logotipo'
       });
     }
+
+    await saveUploadedFileToDb({
+      carpeta: 'logo',
+      filename: req.file.filename,
+      mimetype: req.file.mimetype,
+      filePath: req.file.path
+    });
 
     const relativeUrl = `/uploads/logo/${req.file.filename}`;
 

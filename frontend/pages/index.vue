@@ -1432,7 +1432,9 @@
 
 <script setup>
 import { useThermalPrint } from '~/composables/useThermalPrint';
+import { useImageUrl } from '~/composables/useImageUrl';
 const { apiFetch } = useApi();
+const { formatImageUrl } = useImageUrl();
 const { user } = useAuth();
 const { onEvent } = useSocket();
 const { companyConfig, getFullLogoUrl } = useCompanyConfig();
@@ -1601,16 +1603,7 @@ const changeAmount = computed(() => {
   return parseFloat((cashReceived.value - total.value).toFixed(2));
 });
 
-// Formateo de URL de imagen para el catálogo
-const formatImageUrl = (url) => {
-  if (!url) return '';
-  if (url.startsWith('http://') || url.startsWith('https://') || url.startsWith('data:') || url.startsWith('blob:')) {
-    return url;
-  }
-  const config = useRuntimeConfig();
-  const backendBase = config.public.apiBase ? config.public.apiBase.replace('/api/v1', '') : 'http://localhost:4000';
-  return `${backendBase}${url.startsWith('/') ? '' : '/'}${url}`;
-};
+// Formateo de URL de imagen centralizado via useImageUrl()
 
 // Cargar Categorías
 const loadCategories = async () => {

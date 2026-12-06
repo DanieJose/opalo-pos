@@ -1,6 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 const db = require('../config/db');
+const { ensureFilesTable, syncExistingUploadsAndUrls } = require('../utils/fileStorage.service');
 
 async function ensureColumnsExist() {
   // 1. Columnas en ventas
@@ -84,6 +85,14 @@ async function ensureColumnsExist() {
     `);
   } catch (err) {
     console.warn('⚠️ [Auto-Migrate] Verificación de tabla notificaciones:', err.message);
+  }
+
+  // 7. Tabla de archivos persistentes (imágenes de productos, logos, CVs) + limpieza de URLs http://
+  try {
+    await ensureFilesTable();
+    await syncExistingUploadsAndUrls();
+  } catch (err) {
+    console.warn('⚠️ [Auto-Migrate] Verificación de archivos_subidos:', err.message);
   }
 }
 

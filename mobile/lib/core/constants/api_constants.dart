@@ -55,8 +55,18 @@ class ApiConstants {
   /// Convierte rutas relativas a URLs absolutas respetando el host actual (Railway o local)
   static String formatImageUrl(String? path) {
     if (path == null || path.isEmpty) return '';
-    if (path.startsWith('http://') || path.startsWith('https://')) return path;
+    final trimmed = path.trim();
     final serverHost = baseUrl.replaceAll(RegExp(r'/api/v1/?$'), '');
-    return '$serverHost${path.startsWith('/') ? '' : '/'}$path';
+
+    final uploadsIdx = trimmed.indexOf('/uploads/');
+    if (uploadsIdx != -1) {
+      return '$serverHost${trimmed.substring(uploadsIdx)}';
+    }
+
+    if (trimmed.startsWith('http://') && trimmed.contains('railway.app')) {
+      return trimmed.replaceFirst('http://', 'https://');
+    }
+    if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) return trimmed;
+    return '$serverHost${trimmed.startsWith('/') ? '' : '/'}$trimmed';
   }
 }

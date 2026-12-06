@@ -452,3 +452,17 @@ CREATE TABLE IF NOT EXISTS notificaciones (
   INDEX idx_notif_tipo (tipo),
   INDEX idx_notif_created (created_at)
 ) ENGINE=InnoDB;
+
+-- -----------------------------------------------------------------------------
+-- 19. TABLA: archivos_subidos (Persistencia de Imágenes y CVs en Producción)
+-- -----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS archivos_subidos (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  carpeta VARCHAR(50) NOT NULL,
+  filename VARCHAR(255) NOT NULL UNIQUE,
+  mimetype VARCHAR(100) NOT NULL,
+  tamano INT NOT NULL DEFAULT 0,
+  datos LONGBLOB NOT NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  INDEX idx_archivos_carpeta_file (carpeta, filename)
+) ENGINE=InnoDB;

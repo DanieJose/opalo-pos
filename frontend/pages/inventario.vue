@@ -1638,9 +1638,11 @@
 </template>
 
 <script setup>
+import { useImageUrl } from '~/composables/useImageUrl';
 const { apiFetch } = useApi();
 const { onEvent } = useSocket();
 const { isAdmin } = useAuth();
+const { formatImageUrl } = useImageUrl();
 
 const products = ref([]);
 const categoriesList = ref([]);
@@ -2305,15 +2307,7 @@ const getProductNetMargin = (prod) => {
   return parseFloat((ventaNeta - costo).toFixed(2));
 };
 
-const formatImageUrl = (url) => {
-  if (!url) return '';
-  if (url.startsWith('http://') || url.startsWith('https://') || url.startsWith('data:') || url.startsWith('blob:')) {
-    return url;
-  }
-  const config = useRuntimeConfig();
-  const backendBase = config.public.apiBase ? config.public.apiBase.replace('/api/v1', '') : 'http://localhost:4000';
-  return `${backendBase}${url.startsWith('/') ? '' : '/'}${url}`;
-};
+// formatImageUrl centralizado mediante composable useImageUrl()
 
 const onFileSelected = async (event) => {
   const file = event.target.files?.[0];

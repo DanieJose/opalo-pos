@@ -2,6 +2,7 @@ const db = require('../config/db');
 const { emitEvent } = require('../config/socket');
 const { logActivity } = require('../utils/logger.service');
 const { syncLowStockNotifications } = require('../utils/notification.service');
+const { saveUploadedFileToDb } = require('../utils/fileStorage.service');
 const { successResponse, errorResponse } = require('../utils/response');
 
 /**
@@ -828,8 +829,16 @@ const uploadProductImage = async (req, res, next) => {
       });
     }
 
+    await saveUploadedFileToDb({
+      carpeta: 'products',
+      filename: req.file.filename,
+      mimetype: req.file.mimetype,
+      filePath: req.file.path
+    });
+
     const host = req.get('host');
-    const protocol = req.protocol;
+    const forwardedProto = req.headers['x-forwarded-proto'];
+    const protocol = forwardedProto ? String(forwardedProto).split(',')[0].trim() : req.protocol;
     const relativePath = `/uploads/products/${req.file.filename}`;
     const fullUrl = `${protocol}://${host}${relativePath}`;
 
@@ -839,7 +848,8 @@ const uploadProductImage = async (req, res, next) => {
       data: {
         filename: req.file.filename,
         path: relativePath,
-        url: fullUrl
+        url: relativePath,
+        fullUrl
       }
     });
   } catch (error) {

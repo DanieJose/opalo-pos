@@ -2,6 +2,7 @@ const db = require('../config/db');
 const { successResponse, errorResponse } = require('../utils/response');
 const { logActivity } = require('../utils/logger.service');
 const { createNotification } = require('../utils/notification.service');
+const { saveUploadedFileToDb } = require('../utils/fileStorage.service');
 const { emitEvent } = require('../config/socket');
 
 /**
@@ -31,7 +32,7 @@ const getPublicVacancies = async (req, res, next) => {
 };
 
 // 2. Subida de archivo de CV / Hoja de Vida (Público)
-const uploadCvFile = (req, res, next) => {
+const uploadCvFile = async (req, res, next) => {
   try {
     if (!req.file) {
       return errorResponse(res, {
@@ -39,6 +40,13 @@ const uploadCvFile = (req, res, next) => {
         message: 'No se ha proporcionado ningún archivo de hoja de vida (PDF, DOCX o Imagen)'
       });
     }
+
+    await saveUploadedFileToDb({
+      carpeta: 'cvs',
+      filename: req.file.filename,
+      mimetype: req.file.mimetype,
+      filePath: req.file.path
+    });
 
     const relativePath = `/uploads/cvs/${req.file.filename}`;
 

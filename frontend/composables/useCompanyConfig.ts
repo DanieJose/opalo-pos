@@ -53,17 +53,28 @@ export const useCompanyConfig = () => {
 
   const getFullLogoUrl = (url?: string | null): string => {
     if (!url) return '';
-    if (url.startsWith('http://') || url.startsWith('https://') || url.startsWith('data:') || url.startsWith('blob:')) {
-      return url;
+    const trimmed = url.trim();
+    if (!trimmed) return '';
+    if (trimmed.startsWith('data:') || trimmed.startsWith('blob:')) {
+      return trimmed;
     }
-    const cleanPath = url.startsWith('/') ? url : `/${url}`;
-    // Usar ruta relativa para que pase directamente por el proxy de Nuxt (/uploads/** -> backend:4000)
-    // Esto garantiza:
-    // 1. Mismo origen exacto (cero bloqueos de CORS o CORP en navegadores modernos).
-    // 2. Soporte perfecto tanto en localhost como en 127.0.0.1 y desde móviles/tablets en la red local.
-    // 3. Cero discrepancias (hydration mismatch) entre SSR y el renderizado del cliente.
+
+    const uploadsIdx = trimmed.indexOf('/uploads/');
+    if (uploadsIdx !== -1) {
+      const cleanPath = trimmed.slice(uploadsIdx);
+      const hasQuery = cleanPath.includes('?');
+      return `${backendBaseUrl}${cleanPath}${hasQuery ? '&' : '?'}v=${logoTimestamp.value}`;
+    }
+
+    if (trimmed.startsWith('http://') && trimmed.includes('railway.app')) {
+      return trimmed.replace(/^http:\/\//i, 'https://');
+    }
+    if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
+      return trimmed;
+    }
+    const cleanPath = trimmed.startsWith('/') ? trimmed : `/${trimmed}`;
     const hasQuery = cleanPath.includes('?');
-    return `${cleanPath}${hasQuery ? '&' : '?'}v=${logoTimestamp.value}`;
+    return `${backendBaseUrl}${cleanPath}${hasQuery ? '&' : '?'}v=${logoTimestamp.value}`;
   };
 
   const fetchCompanyConfig = async () => {
