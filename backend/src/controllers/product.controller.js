@@ -293,7 +293,12 @@ const createProduct = async (req, res, next) => {
     const insertedVariants = [];
 
     for (const v of itemsToInsert) {
-      const sku = v.sku || `SKU-${newProductId}-${v.talla || 'U'}-${v.color || 'E'}-${Date.now().toString().slice(-3)}`;
+      const sku = (v.sku && typeof v.sku === 'string' && v.sku.trim())
+        ? v.sku.trim()
+        : `SKU-${newProductId}-${v.talla || 'U'}-${v.color || 'E'}-${Date.now().toString().slice(-3)}`;
+      const codigoBarras = (v.codigo_barras && typeof v.codigo_barras === 'string' && v.codigo_barras.trim())
+        ? v.codigo_barras.trim()
+        : null;
       const variantCosto = v.precio_costo !== undefined ? (parseFloat(v.precio_costo) || 0.00) : parsedCosto;
       const precioVenta = v.precio_venta !== undefined ? parseFloat(v.precio_venta) : parsedBase;
       const varIncluyeIsv = v.precio_incluye_isv !== undefined 
@@ -314,8 +319,8 @@ const createProduct = async (req, res, next) => {
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'ACTIVO')`,
         [
           newProductId,
-          sku.trim(),
-          v.codigo_barras ? v.codigo_barras.trim() : null,
+          sku,
+          codigoBarras,
           v.talla || 'Única',
           v.color || 'Estándar',
           variantCosto,
@@ -334,7 +339,7 @@ const createProduct = async (req, res, next) => {
         id: variantResult.insertId,
         producto_id: newProductId,
         sku,
-        codigo_barras: v.codigo_barras || null,
+        codigo_barras: codigoBarras,
         talla: v.talla || 'Única',
         color: v.color || 'Estándar',
         precio_costo: variantCosto,
@@ -631,7 +636,7 @@ const updateProduct = async (req, res, next) => {
     if (error.code === 'ER_DUP_ENTRY') {
       return errorResponse(res, {
         statusCode: 400,
-        message: 'No se puede guardar: una variante con la misma talla y color ya existe en este producto.'
+        message: 'No se puede guardar: ya existe ese código SKU, código de barras o combinación de talla y color en el inventario.'
       });
     }
     next(error);

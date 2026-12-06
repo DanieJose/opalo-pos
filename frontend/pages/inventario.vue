@@ -513,6 +513,82 @@
                 />
               </div>
 
+              <!-- Opción de Código del Producto (Automático o Manual) -->
+              <div class="sm:col-span-2 bg-white p-3.5 rounded-xl border border-slate-200 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <p class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                      <span>🔖</span>
+                      <span>Código del Producto (SKU / Código de Barras)</span>
+                    </p>
+                    <p class="text-[11px] text-slate-400">
+                      Elige si deseas que el sistema genere códigos automáticamente o ingresarlos manualmente
+                    </p>
+                  </div>
+
+                  <div class="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200">
+                    <button
+                      type="button"
+                      @click="setManualCodeMode(false)"
+                      class="px-3 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer"
+                      :class="!useManualProductCode
+                        ? 'bg-white text-slate-900 shadow-xs'
+                        : 'text-slate-500 hover:text-slate-800'"
+                    >
+                      ⚡ Automático
+                    </button>
+                    <button
+                      type="button"
+                      @click="setManualCodeMode(true)"
+                      class="px-3 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer"
+                      :class="useManualProductCode
+                        ? 'bg-opalo-600 text-white shadow-xs'
+                        : 'text-slate-500 hover:text-slate-800'"
+                    >
+                      ✍️ Agregar Manualmente
+                    </button>
+                  </div>
+                </div>
+
+                <div v-if="useManualProductCode" class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1 border-t border-slate-100">
+                  <div>
+                    <label class="block text-[11px] font-bold text-slate-700 mb-1">
+                      Código SKU Manual
+                    </label>
+                    <input
+                      v-model="manualProductCode"
+                      type="text"
+                      placeholder="Ej. OP-BLS-001 (o deja vacío para auto)"
+                      class="w-full px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-opalo-500 font-mono text-xs bg-slate-50/70"
+                    />
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-bold text-slate-700 mb-1">
+                      Código de Barras Manual (Opcional)
+                    </label>
+                    <div class="flex gap-1.5">
+                      <input
+                        v-model="manualProductBarcode"
+                        type="text"
+                        placeholder="Escanea o escribe el código de barras"
+                        class="flex-1 px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-opalo-500 font-mono text-xs bg-slate-50/70"
+                      />
+                      <button
+                        type="button"
+                        @click="applyManualCodesToVariants"
+                        title="Aplicar estos códigos a la tabla de variantes"
+                        class="px-3 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-[11px] font-bold transition cursor-pointer shrink-0"
+                      >
+                        Aplicar
+                      </button>
+                    </div>
+                  </div>
+                  <p class="sm:col-span-2 text-[10px] text-slate-500">
+                    💡 Si hay varias tallas/colores, al presionar <strong>Aplicar</strong> se asignará el código base a cada variante (puedes editar cada SKU y código de barras por fila en la sección 3).
+                  </p>
+                </div>
+              </div>
+
               <!-- Proveedor (Opcional) -->
               <div>
                 <label class="block text-xs font-bold text-slate-700 mb-1">
@@ -1097,6 +1173,7 @@
                     <th class="py-2.5 px-3">Costo (L.)</th>
                     <th class="py-2.5 px-3">Venta (L.)</th>
                     <th class="py-2.5 px-3">Ganancia Est.</th>
+                    <th class="py-2.5 px-3">Código / SKU</th>
                     <th class="py-2.5 px-3">Código Barras</th>
                     <th class="py-2.5 px-3 text-right">Quitar</th>
                   </tr>
@@ -1183,19 +1260,30 @@
                       </span>
                     </td>
 
+                    <!-- Código / SKU -->
+                    <td class="py-2 px-3">
+                      <input 
+                        v-model="v.sku"
+                        type="text" 
+                        placeholder="Auto"
+                        class="w-32 px-2 py-1 rounded-lg border border-slate-200 font-mono text-[11px]"
+                        title="Código SKU único de esta variante (editable manualmente)"
+                      />
+                    </td>
+
                     <!-- Código de Barras -->
                     <td class="py-2 px-3">
                       <div class="flex items-center gap-1">
                         <input 
                           v-model="v.codigo_barras"
                           type="text" 
-                          placeholder="Auto"
+                          placeholder="Auto o manual"
                           class="w-28 px-2 py-1 rounded-lg border border-slate-200 font-mono text-[11px]"
                         />
                         <button
                           type="button"
                           @click="generateBarcodeForVariant(v)"
-                          title="Generar código de barras"
+                          title="Generar código de barras automático"
                           class="p-1 hover:bg-slate-100 rounded text-xs cursor-pointer"
                         >
                           🏷️
@@ -1669,6 +1757,9 @@ const totalDeltasToAdd = computed(() => {
 const isNewProductModalOpen = ref(false);
 const isSubmittingNewProduct = ref(false);
 const newProductError = ref('');
+const useManualProductCode = ref(false);
+const manualProductCode = ref('');
+const manualProductBarcode = ref('');
 
 // Presets de generación
 const presetSizes = ['S', 'M', 'L', 'XL', 'Única'];
@@ -2055,6 +2146,10 @@ const generateVariantMatrix = () => {
     existingMap.set(key, v);
   });
 
+  const totalCombos = selectedSizes.value.length * selectedColors.value.length;
+  const baseManualSku = useManualProductCode.value ? manualProductCode.value.trim() : '';
+  const baseManualBarcode = useManualProductCode.value ? manualProductBarcode.value.trim() : '';
+
   const generated = [];
   selectedSizes.value.forEach(talla => {
     selectedColors.value.forEach(color => {
@@ -2063,21 +2158,67 @@ const generateVariantMatrix = () => {
       if (existing) {
         generated.push({ ...existing });
       } else {
+        const suffix = `${talla.slice(0, 3).toUpperCase()}-${color.slice(0, 3).toUpperCase()}`;
+        const computedSku = baseManualSku
+          ? (totalCombos === 1 ? baseManualSku : `${baseManualSku}-${suffix}`)
+          : `SKU-${editingProductId.value || 'NEW'}-${talla.slice(0, 3)}-${color.slice(0, 3)}-${Date.now().toString().slice(-4)}${Math.floor(Math.random() * 90 + 10)}`;
+        const computedBarcode = useManualProductCode.value
+          ? (totalCombos === 1 ? baseManualBarcode : '')
+          : `742${Date.now().toString().slice(-6)}${Math.floor(Math.random() * 90 + 10)}`;
+
         generated.push({
-          sku: `SKU-${editingProductId.value || 'NEW'}-${talla.slice(0, 3)}-${color.slice(0, 3)}-${Date.now().toString().slice(-4)}${Math.floor(Math.random() * 90 + 10)}`,
+          sku: computedSku,
           talla,
           color,
           stock: 5,
           stock_minimo: 3,
           precio_costo: newProductData.precio_costo || 0,
           precio_venta: newProductData.precio_base || 0,
-          codigo_barras: `742${Date.now().toString().slice(-6)}${Math.floor(Math.random() * 90 + 10)}`
+          codigo_barras: computedBarcode
         });
       }
     });
   });
 
   newProductData.variantes = generated;
+};
+
+const setManualCodeMode = (manual) => {
+  useManualProductCode.value = manual;
+  if (!manual) {
+    // Regenerar códigos automáticos para filas nuevas sin ID si el usuario vuelve a modo automático
+    newProductData.variantes.forEach((v) => {
+      if (!v.id) {
+        if (!v.sku || !v.sku.startsWith('SKU-')) {
+          v.sku = `SKU-NEW-${(v.talla || 'U').slice(0, 3)}-${(v.color || 'E').slice(0, 3)}-${Date.now().toString().slice(-4)}${Math.floor(Math.random() * 90 + 10)}`;
+        }
+        if (!v.codigo_barras) {
+          v.codigo_barras = `742${Date.now().toString().slice(-6)}${Math.floor(Math.random() * 90 + 10)}`;
+        }
+      }
+    });
+  }
+};
+
+const applyManualCodesToVariants = () => {
+  const baseSku = manualProductCode.value.trim();
+  const baseBarcode = manualProductBarcode.value.trim();
+  const total = newProductData.variantes.length;
+
+  newProductData.variantes.forEach((v, idx) => {
+    if (baseSku) {
+      if (total === 1) {
+        v.sku = baseSku;
+      } else {
+        const tPart = (v.talla || `T${idx + 1}`).trim().slice(0, 3).toUpperCase();
+        const cPart = (v.color || `C${idx + 1}`).trim().slice(0, 3).toUpperCase();
+        v.sku = `${baseSku}-${tPart}-${cPart}`;
+      }
+    }
+    if (baseBarcode) {
+      v.codigo_barras = total === 1 ? baseBarcode : `${baseBarcode}-${idx + 1}`;
+    }
+  });
 };
 
 const addSingleVariant = () => {
@@ -2209,6 +2350,9 @@ const editingProductId = ref(null);
 const openNewProductModal = () => {
   editingProductId.value = null;
   newProductError.value = '';
+  useManualProductCode.value = false;
+  manualProductCode.value = '';
+  manualProductBarcode.value = '';
   isAddingCategory.value = false;
   newCategoryInput.value = '';
   quickCategoryError.value = '';
@@ -2237,6 +2381,9 @@ const openNewProductModal = () => {
 const openEditProductModal = (prod) => {
   editingProductId.value = prod.id;
   newProductError.value = '';
+  useManualProductCode.value = true;
+  manualProductCode.value = prod.variantes?.[0]?.sku || '';
+  manualProductBarcode.value = prod.variantes?.[0]?.codigo_barras || '';
   isAddingCategory.value = false;
   newCategoryInput.value = '';
   quickCategoryError.value = '';
@@ -2316,6 +2463,28 @@ const saveNewProduct = async () => {
   if (dupCombos.length > 0) {
     newProductError.value = `Hay combinaciones de variantes repetidas: (${dupCombos.join(', ')}). Cada variante debe tener una talla y color únicos.`;
     return;
+  }
+
+  // Validar que no haya SKU o Código de Barras repetidos entre las variantes del producto
+  const seenSkus = new Set();
+  const seenBarcodes = new Set();
+  for (const v of newProductData.variantes) {
+    const skuVal = (v.sku || '').trim();
+    if (skuVal) {
+      if (seenSkus.has(skuVal.toLowerCase())) {
+        newProductError.value = `El código SKU "${skuVal}" está repetido en más de una variante. Cada variante debe tener un SKU único.`;
+        return;
+      }
+      seenSkus.add(skuVal.toLowerCase());
+    }
+    const bcVal = (v.codigo_barras || '').trim();
+    if (bcVal) {
+      if (seenBarcodes.has(bcVal.toLowerCase())) {
+        newProductError.value = `El código de barras "${bcVal}" está repetido en más de una variante. Cada variante debe tener un código único.`;
+        return;
+      }
+      seenBarcodes.add(bcVal.toLowerCase());
+    }
   }
 
   isSubmittingNewProduct.value = true;
