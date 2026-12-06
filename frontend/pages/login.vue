@@ -46,7 +46,7 @@
             v-model="email" 
             type="email" 
             required 
-            placeholder="admin@opalo.hn"
+            placeholder="correo@ejemplo.com"
             class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-opalo-500 focus:border-transparent text-sm transition"
           />
         </div>
@@ -74,15 +74,6 @@
         </button>
       </form>
 
-      <!-- Credenciales de Prueba -->
-      <div class="mt-8 pt-6 border-t border-slate-100 text-center">
-        <p class="text-xs text-slate-400 font-medium">Credenciales del sistema:</p>
-        <div class="mt-2 text-[11px] text-slate-500 bg-slate-50 p-2.5 rounded-lg border border-slate-100 flex justify-around">
-          <div><strong class="text-slate-700">Admin:</strong> admin@opalo.hn</div>
-          <div><strong class="text-slate-700">Clave:</strong> Admin123!</div>
-        </div>
-      </div>
-
     </div>
   </div>
 </template>
@@ -95,8 +86,8 @@ definePageMeta({
 const { login, isLoading } = useAuth();
 const { companyConfig, getFullLogoUrl, fetchCompanyConfig } = useCompanyConfig();
 
-const email = ref('admin@opalo.hn');
-const password = ref('Admin123!');
+const email = ref('');
+const password = ref('');
 const errorMessage = ref('');
 const logoError = ref(false);
 
