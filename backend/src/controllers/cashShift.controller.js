@@ -60,13 +60,13 @@ const getEstadoCaja = async (req, res, next) => {
       [turno.id, usuarioId, turno.fecha_apertura]
     );
 
-    // Calcular devoluciones en efectivo realizadas durante este turno
+    // Calcular devoluciones en efectivo realizadas durante este turno por este usuario
     const [devEfectivo] = await db.query(
       `SELECT 
          COUNT(*) AS cantidad_dev_efectivo,
          COALESCE(SUM(monto_total), 0) AS total_dev_efectivo
        FROM devoluciones
-       WHERE ((usuario_id = ?) OR 1=1)
+       WHERE usuario_id = ?
          AND metodo_reembolso = 'EFECTIVO'
          AND created_at >= ?`,
       [usuarioId, turno.fecha_apertura]
@@ -233,19 +233,39 @@ const cerrarCaja = async (req, res, next) => {
          WHERE t.id = ? AND t.estado = 'ABIERTA'`,
         [turno_id]
       );
-      if (turnos.length > 0) turno = turnos[0];
+      if (turnos.length > 0) {
+        if (turnos[0].usuario_id !== usuarioId && req.user.rol_nombre !== 'ADMIN') {
+          return errorResponse(res, {
+            statusCode: 403,
+            message: 'Solo puedes cerrar tu propio turno de caja o solicitar a un Administrador'
+          });
+        }
+        turno = turnos[0];
+      }
     }
 
     if (!turno) {
-      const [turnos] = await db.query(
+      // Primero buscar turno abierto del usuario autenticado; solo ADMIN puede tomar otro turno abierto si no tiene propio
+      const [propios] = await db.query(
         `SELECT t.*, u.nombre AS usuario_nombre, u.email AS usuario_email
          FROM turnos_caja t
          INNER JOIN usuarios u ON t.usuario_id = u.id
-         WHERE (t.usuario_id = ? OR 1=1) AND t.estado = 'ABIERTA' 
-         ORDER BY (t.usuario_id = ?) DESC, t.id DESC LIMIT 1`,
-        [usuarioId, usuarioId]
+         WHERE t.usuario_id = ? AND t.estado = 'ABIERTA'
+         ORDER BY t.id DESC LIMIT 1`,
+        [usuarioId]
       );
-      if (turnos.length > 0) turno = turnos[0];
+      if (propios.length > 0) {
+        turno = propios[0];
+      } else if (req.user.rol_nombre === 'ADMIN') {
+        const [otros] = await db.query(
+          `SELECT t.*, u.nombre AS usuario_nombre, u.email AS usuario_email
+           FROM turnos_caja t
+           INNER JOIN usuarios u ON t.usuario_id = u.id
+           WHERE t.estado = 'ABIERTA'
+           ORDER BY t.id DESC LIMIT 1`
+        );
+        if (otros.length > 0) turno = otros[0];
+      }
     }
 
     if (!turno) {
@@ -255,34 +275,34 @@ const cerrarCaja = async (req, res, next) => {
       });
     }
 
-    // Ventas en efectivo durante el turno (incluye porción en efectivo de pagos mixtos)
+    // Ventas en efectivo generadas por el usuario dueño de este turno
     const [ventasEfectivo] = await db.query(
       `SELECT COALESCE(SUM(CASE WHEN metodo_pago = 'EFECTIVO' THEN total WHEN metodo_pago = 'MIXTO' THEN monto_efectivo ELSE 0 END), 0) AS total_efectivo, 
               COUNT(CASE WHEN metodo_pago = 'EFECTIVO' OR (metodo_pago = 'MIXTO' AND monto_efectivo > 0) THEN 1 END) AS cantidad_efectivo 
        FROM ventas 
-       WHERE (usuario_id = ? OR 1=1) AND metodo_pago IN ('EFECTIVO', 'MIXTO') AND estado != 'ANULADA' AND created_at >= ?`,
+       WHERE usuario_id = ? AND metodo_pago IN ('EFECTIVO', 'MIXTO') AND estado != 'ANULADA' AND created_at >= ?`,
       [turno.usuario_id, turno.fecha_apertura]
     );
 
-    // Ventas con tarjeta durante el turno (incluye porción con tarjeta de pagos mixtos)
+    // Ventas con tarjeta generadas por el usuario dueño de este turno
     const [ventasTarjeta] = await db.query(
       `SELECT COALESCE(SUM(CASE WHEN metodo_pago = 'TARJETA' THEN total WHEN metodo_pago = 'MIXTO' THEN monto_tarjeta ELSE 0 END), 0) AS total_tarjeta, 
               COUNT(CASE WHEN metodo_pago = 'TARJETA' OR (metodo_pago = 'MIXTO' AND monto_tarjeta > 0) THEN 1 END) AS cantidad_tarjeta 
        FROM ventas 
-       WHERE (usuario_id = ? OR 1=1) AND metodo_pago IN ('TARJETA', 'MIXTO') AND estado != 'ANULADA' AND created_at >= ?`,
+       WHERE usuario_id = ? AND metodo_pago IN ('TARJETA', 'MIXTO') AND estado != 'ANULADA' AND created_at >= ?`,
       [turno.usuario_id, turno.fecha_apertura]
     );
 
-    // Ventas por transferencia durante el turno (incluye porción transferencia de pagos mixtos)
+    // Ventas por transferencia generadas por el usuario dueño de este turno
     const [ventasTransferencia] = await db.query(
       `SELECT COALESCE(SUM(CASE WHEN metodo_pago = 'TRANSFERENCIA' THEN total WHEN metodo_pago = 'MIXTO' THEN monto_transferencia ELSE 0 END), 0) AS total_transf, 
               COUNT(CASE WHEN metodo_pago = 'TRANSFERENCIA' OR (metodo_pago = 'MIXTO' AND monto_transferencia > 0) THEN 1 END) AS cantidad_transf 
        FROM ventas 
-       WHERE (usuario_id = ? OR 1=1) AND metodo_pago IN ('TRANSFERENCIA', 'MIXTO') AND estado != 'ANULADA' AND created_at >= ?`,
+       WHERE usuario_id = ? AND metodo_pago IN ('TRANSFERENCIA', 'MIXTO') AND estado != 'ANULADA' AND created_at >= ?`,
       [turno.usuario_id, turno.fecha_apertura]
     );
 
-    // Salidas de efectivo durante el turno
+    // Salidas de efectivo de este turno / usuario
     const [salidasEfectivo] = await db.query(
       `SELECT COALESCE(SUM(monto), 0) AS total_salidas, COUNT(*) AS cantidad_salidas 
        FROM gastos_financieros 
@@ -292,12 +312,12 @@ const cerrarCaja = async (req, res, next) => {
       [turno.id, turno.usuario_id, turno.fecha_apertura]
     );
 
-    // Devoluciones en efectivo durante el turno
+    // Devoluciones en efectivo procesadas por el usuario durante este turno
     const [devEfectivo] = await db.query(
       `SELECT COALESCE(SUM(monto_total), 0) AS total_dev_efectivo, COUNT(*) AS cantidad_dev 
        FROM devoluciones 
-       WHERE metodo_reembolso = 'EFECTIVO' AND created_at >= ?`,
-      [turno.fecha_apertura]
+       WHERE usuario_id = ? AND metodo_reembolso = 'EFECTIVO' AND created_at >= ?`,
+      [turno.usuario_id, turno.fecha_apertura]
     );
 
     const efectivoVentas = parseFloat(ventasEfectivo[0].total_efectivo || 0);

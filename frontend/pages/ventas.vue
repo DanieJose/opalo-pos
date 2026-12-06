@@ -38,19 +38,19 @@
 
         <!-- Botón Finalizar Día / Cierre de Caja -->
         <button 
-          v-if="dashboardData?.cierre_caja?.turno_activo?.estado === 'ABIERTA'"
-          @click="openFinalizarDiaModal" 
+          v-if="activeTurnoForHeader?.estado === 'ABIERTA' && canCloseTurno(activeTurnoForHeader)"
+          @click="openFinalizarDiaModal(activeTurnoForHeader)" 
           class="px-4 py-2.5 bg-gradient-to-r from-rose-600 to-rose-700 hover:from-rose-500 hover:to-rose-600 text-white rounded-xl text-xs font-black transition flex items-center gap-1.5 cursor-pointer shadow-md shadow-rose-600/30"
-          title="Realizar arqueo y finalizar el día cerrando la caja"
+          title="Realizar arqueo y finalizar el turno seleccionado cerrando la caja"
         >
           <span>🏁</span>
-          <span>Finalizar Día</span>
+          <span>Finalizar Turno{{ selectedTurno ? ` (${selectedTurno.usuario_nombre?.split(' ')[0]})` : '' }}</span>
         </button>
         <button 
-          v-else-if="dashboardData?.cierre_caja?.turno_activo?.estado === 'CERRADA'"
-          @click="printArqueoTicket(dashboardData?.cierre_caja?.turno_activo)" 
+          v-else-if="activeTurnoForHeader?.estado === 'CERRADA'"
+          @click="printArqueoTicket(activeTurnoForHeader)" 
           class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-black transition flex items-center gap-1.5 cursor-pointer shadow-md shadow-emerald-600/30"
-          title="Ver o reimprimir comprobante de arqueo de este día"
+          title="Ver o reimprimir comprobante de arqueo del turno seleccionado"
         >
           <span>🖨️</span>
           <span>Reimprimir Arqueo</span>
@@ -70,20 +70,26 @@
             ⚖️
           </div>
           <div>
-            <h2 class="text-base font-black tracking-tight flex items-center gap-2">
+            <h2 class="text-base font-black tracking-tight flex flex-wrap items-center gap-2">
               <span>Cuadre de Caja y Arqueo Diario</span>
               <span 
-                v-if="dashboardData?.cierre_caja?.turno_activo?.estado === 'ABIERTA'"
+                v-if="selectedTurno?.estado === 'ABIERTA'"
                 class="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 flex items-center gap-1"
               >
                 <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-                Turno Abierto (En Curso)
+                Turno #{{ selectedTurno.id }} Abierto
               </span>
               <span 
-                v-else-if="dashboardData?.cierre_caja?.turno_activo?.estado === 'CERRADA'"
+                v-else-if="selectedTurno?.estado === 'CERRADA'"
                 class="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase bg-rose-500/20 text-rose-300 border border-rose-500/30"
               >
-                🔒 Día Finalizado (Caja Cerrada)
+                🔒 Turno #{{ selectedTurno.id }} Cerrado
+              </span>
+              <span 
+                v-else-if="turnosDelDia.length > 0"
+                class="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase bg-sky-500/20 text-sky-300 border border-sky-500/30"
+              >
+                📊 Consolidado ({{ dayStatusCounts.abiertas }} abiertas / {{ dayStatusCounts.cerradas }} cerradas)
               </span>
               <span 
                 v-else
@@ -92,14 +98,20 @@
                 Sin Turno Registrado
               </span>
             </h2>
-            <p class="text-xs text-slate-400 mt-0.5">
-              <span v-if="dashboardData?.cierre_caja?.turno_activo?.usuario_nombre">
-                Cajero: <b class="text-white font-bold">{{ dashboardData.cierre_caja.turno_activo.usuario_nombre }}</b> •
+            <p class="text-xs text-slate-400 mt-0.5" v-if="selectedTurno">
+              <span>
+                Cajero: <b class="text-white font-bold">{{ selectedTurno.usuario_nombre }}</b> •
               </span>
-              <span>Apertura: {{ formatDateTime(dashboardData?.cierre_caja?.turno_activo?.fecha_apertura) || 'Hoy' }}</span>
-              <span v-if="dashboardData?.cierre_caja?.turno_activo?.estado === 'CERRADA'">
-                • Cierre: {{ formatDateTime(dashboardData.cierre_caja.turno_activo.fecha_cierre) }}
+              <span>Apertura: {{ formatDateTime(selectedTurno.fecha_apertura) || 'Hoy' }}</span>
+              <span v-if="selectedTurno.estado === 'CERRADA'">
+                • Cierre: {{ formatDateTime(selectedTurno.fecha_cierre) }}
               </span>
+            </p>
+            <p class="text-xs text-slate-400 mt-0.5" v-else-if="turnosDelDia.length > 0">
+              Mostrando el consolidado de <b class="text-white font-bold">{{ turnosDelDia.length }}</b> caja(s) con sus fondos iniciales individuales. Selecciona un cajero para cuadrar su gaveta exacta.
+            </p>
+            <p class="text-xs text-slate-400 mt-0.5" v-else>
+              No hay aperturas de caja registradas para la fecha seleccionada
             </p>
           </div>
         </div>
@@ -107,22 +119,63 @@
         <!-- Botón de Acción en el Panel -->
         <div>
           <button 
-            v-if="dashboardData?.cierre_caja?.turno_activo?.estado === 'ABIERTA'"
-            @click="openFinalizarDiaModal" 
+            v-if="activeTurnoForHeader?.estado === 'ABIERTA' && canCloseTurno(activeTurnoForHeader)"
+            @click="openFinalizarDiaModal(activeTurnoForHeader)" 
             class="w-full sm:w-auto px-5 py-2.5 bg-gradient-to-r from-rose-600 to-rose-700 hover:from-rose-500 hover:to-rose-600 text-white font-extrabold text-xs rounded-xl transition cursor-pointer shadow-lg shadow-rose-600/30 flex items-center justify-center gap-2"
           >
             <span>🏁</span>
-            <span>Finalizar Día / Cerrar Caja</span>
+            <span>Cerrar Caja de {{ selectedTurno ? selectedTurno.usuario_nombre : activeTurnoForHeader.usuario_nombre }}</span>
           </button>
           <button 
-            v-else-if="dashboardData?.cierre_caja?.turno_activo?.estado === 'CERRADA'"
-            @click="printArqueoTicket(dashboardData?.cierre_caja?.turno_activo)" 
+            v-else-if="activeTurnoForHeader?.estado === 'CERRADA'"
+            @click="printArqueoTicket(activeTurnoForHeader)" 
             class="w-full sm:w-auto px-5 py-2.5 bg-slate-700 hover:bg-slate-600 text-white font-extrabold text-xs rounded-xl transition cursor-pointer flex items-center justify-center gap-2"
           >
             <span>🖨️</span>
             <span>Reimprimir Arqueo Térmico</span>
           </button>
         </div>
+      </div>
+
+      <!-- Selector Rápido por Usuario / Turno de Caja -->
+      <div v-if="turnosDelDia.length > 0" class="flex flex-wrap items-center gap-2 pt-3 pb-1 border-b border-slate-700/60">
+        <span class="text-[10px] font-black uppercase tracking-wider text-slate-400 mr-1">
+          Cajas del Día:
+        </span>
+        <button
+          v-for="t in turnosDelDia"
+          :key="t.id"
+          type="button"
+          @click="selectedTurnoId = t.id"
+          class="px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer border"
+          :class="String(selectedTurnoId) === String(t.id)
+            ? 'bg-amber-500 text-slate-950 border-amber-400 shadow-md shadow-amber-500/20'
+            : 'bg-slate-800 text-slate-200 border-slate-700 hover:bg-slate-700'"
+        >
+          <span
+            class="w-2 h-2 rounded-full"
+            :class="t.estado === 'ABIERTA' ? 'bg-emerald-400' : 'bg-rose-400'"
+          ></span>
+          <span>{{ t.usuario_nombre }}</span>
+          <span
+            class="font-mono text-[10px] px-1.5 py-0.5 rounded-md"
+            :class="String(selectedTurnoId) === String(t.id) ? 'bg-slate-900/15 text-slate-950' : 'bg-slate-900/60 text-slate-300'"
+          >
+            Fondo L. {{ Number(t.monto_inicial || 0).toFixed(2) }}
+          </span>
+        </button>
+        <button
+          v-if="turnosDelDia.length > 1"
+          type="button"
+          @click="selectedTurnoId = 'ALL'"
+          class="px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer border"
+          :class="selectedTurnoId === 'ALL'
+            ? 'bg-sky-500 text-slate-950 border-sky-400 shadow-md shadow-sky-500/20'
+            : 'bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700'"
+        >
+          <span>📊</span>
+          <span>Consolidado General ({{ turnosDelDia.length }})</span>
+        </button>
       </div>
 
       <!-- Grid de Cuadre: Columna 1 (Efectivo en Gaveta) vs Columna 2 (Ingresos Totales) -->
@@ -133,18 +186,20 @@
           <div class="flex items-center justify-between pb-2 border-b border-slate-700">
             <span class="text-xs font-black uppercase text-amber-400 tracking-wider flex items-center gap-1.5">
               <span>💵</span>
-              <span>Cuadre de Efectivo Físico en Gaveta</span>
+              <span>{{ selectedTurno ? `Gaveta de ${selectedTurno.usuario_nombre}` : 'Cuadre de Efectivo Físico en Gaveta' }}</span>
             </span>
-            <span class="text-[10px] text-slate-400 font-mono">Arqueo de Gaveta</span>
+            <span class="text-[10px] text-slate-400 font-mono">
+              {{ selectedTurno ? `Turno #${selectedTurno.id}` : 'Consolidado del Día' }}
+            </span>
           </div>
 
           <div class="space-y-2 text-xs">
             <div class="flex justify-between items-center text-slate-300">
               <span class="flex items-center gap-1.5">
                 <span class="w-5 h-5 rounded-md bg-slate-700 text-slate-300 flex items-center justify-center text-[10px] font-bold">1</span>
-                <span>Fondo Inicial de Apertura:</span>
+                <span>{{ selectedTurno ? 'Fondo Inicial de Apertura:' : 'Suma de Fondos Iniciales:' }}</span>
               </span>
-              <span class="font-mono font-bold text-white">L. {{ (dashboardData?.cierre_caja?.fondo_inicial_caja || 0).toFixed(2) }}</span>
+              <span class="font-mono font-bold text-white">L. {{ (displayedCierre?.fondo_inicial_caja || 0).toFixed(2) }}</span>
             </div>
 
             <div class="flex justify-between items-center text-emerald-400">
@@ -152,18 +207,18 @@
                 <span class="w-5 h-5 rounded-md bg-emerald-500/20 text-emerald-300 flex items-center justify-center text-[10px] font-bold">+</span>
                 <span>Ventas Cobradas en Efectivo:</span>
               </span>
-              <span class="font-mono font-extrabold">+ L. {{ (dashboardData?.cierre_caja?.ventas_efectivo || 0).toFixed(2) }}</span>
+              <span class="font-mono font-extrabold">+ L. {{ (displayedCierre?.ventas_efectivo || 0).toFixed(2) }}</span>
             </div>
 
             <div class="flex justify-between items-center text-rose-400">
               <span class="flex items-center gap-1.5">
                 <span class="w-5 h-5 rounded-md bg-rose-500/20 text-rose-300 flex items-center justify-center text-[10px] font-bold">-</span>
                 <span>Salidas de Caja (Vales / Gastos):</span>
-                <span v-if="dashboardData?.cierre_caja?.salidas_efectivo_cantidad > 0" class="text-[9px] bg-rose-500/20 px-1 rounded text-rose-300">
-                  {{ dashboardData.cierre_caja.salidas_efectivo_cantidad }} vales
+                <span v-if="displayedCierre?.salidas_efectivo_cantidad > 0" class="text-[9px] bg-rose-500/20 px-1 rounded text-rose-300">
+                  {{ displayedCierre.salidas_efectivo_cantidad }} vales
                 </span>
               </span>
-              <span class="font-mono font-extrabold">- L. {{ (dashboardData?.cierre_caja?.salidas_efectivo_total || 0).toFixed(2) }}</span>
+              <span class="font-mono font-extrabold">- L. {{ (displayedCierre?.salidas_efectivo_total || 0).toFixed(2) }}</span>
             </div>
 
             <div class="flex justify-between items-center text-rose-300">
@@ -171,7 +226,7 @@
                 <span class="w-5 h-5 rounded-md bg-rose-500/20 text-rose-300 flex items-center justify-center text-[10px] font-bold">-</span>
                 <span>Devoluciones Pagadas en Efectivo:</span>
               </span>
-              <span class="font-mono font-extrabold">- L. {{ (dashboardData?.cierre_caja?.devoluciones_efectivo_total || 0).toFixed(2) }}</span>
+              <span class="font-mono font-extrabold">- L. {{ (displayedCierre?.devoluciones_efectivo_total || 0).toFixed(2) }}</span>
             </div>
           </div>
 
@@ -181,30 +236,32 @@
               <p class="text-[10px] uppercase font-black text-amber-400 tracking-wider">
                 Efectivo Físico que Debe Haber en Gaveta:
               </p>
-              <p class="text-[10px] text-slate-400">Dinero exacto a contar físicamente para cuadrar</p>
+              <p class="text-[10px] text-slate-400">
+                {{ selectedTurno ? `Dinero exacto a contar en la caja de ${selectedTurno.usuario_nombre}` : 'Suma total esperada entre todas las gavetas del día' }}
+              </p>
             </div>
             <p class="text-xl font-black text-amber-300 font-mono">
-              L. {{ (dashboardData?.cierre_caja?.efectivo_esperado_gaveta || 0).toFixed(2) }}
+              L. {{ (displayedCierre?.efectivo_esperado_gaveta || 0).toFixed(2) }}
             </p>
           </div>
 
-          <!-- Si el turno ya está cerrado, mostrar resultado del conteo -->
-          <div v-if="dashboardData?.cierre_caja?.turno_activo?.estado === 'CERRADA'" class="grid grid-cols-2 gap-2 pt-1 text-xs">
+          <!-- Si el turno seleccionado ya está cerrado, mostrar resultado del conteo -->
+          <div v-if="selectedTurno?.estado === 'CERRADA'" class="grid grid-cols-2 gap-2 pt-1 text-xs">
             <div class="bg-slate-900/40 p-2.5 rounded-xl border border-slate-700">
               <p class="text-[10px] text-slate-400">Efectivo Real Contado:</p>
               <p class="text-sm font-bold text-white font-mono">
-                L. {{ parseFloat(dashboardData?.cierre_caja?.turno_activo?.monto_final_real || 0).toFixed(2) }}
+                L. {{ parseFloat(selectedTurno?.monto_final_real || 0).toFixed(2) }}
               </p>
             </div>
             <div 
               class="p-2.5 rounded-xl border font-mono"
-              :class="parseFloat(dashboardData?.cierre_caja?.turno_activo?.diferencia || 0) === 0 ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300' : parseFloat(dashboardData?.cierre_caja?.turno_activo?.diferencia || 0) > 0 ? 'bg-blue-500/10 border-blue-500/30 text-blue-300' : 'bg-rose-500/10 border-rose-500/30 text-rose-300'"
+              :class="parseFloat(selectedTurno?.diferencia || 0) === 0 ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300' : parseFloat(selectedTurno?.diferencia || 0) > 0 ? 'bg-blue-500/10 border-blue-500/30 text-blue-300' : 'bg-rose-500/10 border-rose-500/30 text-rose-300'"
             >
               <p class="text-[10px]">Diferencia de Cuadre:</p>
               <p class="text-sm font-black">
-                {{ parseFloat(dashboardData?.cierre_caja?.turno_activo?.diferencia || 0) > 0 ? '+' : '' }}L. {{ parseFloat(dashboardData?.cierre_caja?.turno_activo?.diferencia || 0).toFixed(2) }}
+                {{ parseFloat(selectedTurno?.diferencia || 0) > 0 ? '+' : '' }}L. {{ parseFloat(selectedTurno?.diferencia || 0).toFixed(2) }}
                 <span class="text-[10px] font-sans font-bold">
-                  {{ parseFloat(dashboardData?.cierre_caja?.turno_activo?.diferencia || 0) === 0 ? '(Exacto)' : parseFloat(dashboardData?.cierre_caja?.turno_activo?.diferencia || 0) > 0 ? '(Sobrante)' : '(Faltante)' }}
+                  {{ parseFloat(selectedTurno?.diferencia || 0) === 0 ? '(Exacto)' : parseFloat(selectedTurno?.diferencia || 0) > 0 ? '(Sobrante)' : '(Faltante)' }}
                 </span>
               </p>
             </div>
@@ -216,9 +273,9 @@
           <div class="flex items-center justify-between pb-2 border-b border-slate-700">
             <span class="text-xs font-black uppercase text-sky-400 tracking-wider flex items-center gap-1.5">
               <span>💳</span>
-              <span>Canales de Cobro y Facturación del Día</span>
+              <span>{{ selectedTurno ? `Canales de Cobro (${selectedTurno.usuario_nombre})` : 'Canales de Cobro y Facturación del Día' }}</span>
             </span>
-            <span class="text-[10px] text-slate-400 font-mono">{{ dashboardData?.cierre_caja?.ventas_realizadas || 0 }} Ventas</span>
+            <span class="text-[10px] text-slate-400 font-mono">{{ displayedCierre?.ventas_realizadas || 0 }} Ventas</span>
           </div>
 
           <div class="space-y-2 text-xs">
@@ -226,31 +283,38 @@
               <span class="flex items-center gap-1.5">
                 <span>💵 Efectivo Registrado:</span>
               </span>
-              <span class="font-mono font-bold text-white">L. {{ (dashboardData?.cierre_caja?.ventas_efectivo || 0).toFixed(2) }}</span>
+              <span class="font-mono font-bold text-white">L. {{ (displayedCierre?.ventas_efectivo || 0).toFixed(2) }}</span>
             </div>
 
             <div class="flex justify-between items-center text-slate-300">
               <span class="flex items-center gap-1.5">
                 <span>💳 Tarjeta (POS Bancario):</span>
               </span>
-              <span class="font-mono font-bold text-white">L. {{ (dashboardData?.cierre_caja?.ventas_tarjeta || 0).toFixed(2) }}</span>
+              <span class="font-mono font-bold text-white">L. {{ (displayedCierre?.ventas_tarjeta || 0).toFixed(2) }}</span>
             </div>
 
             <div class="flex justify-between items-center text-slate-300">
               <span class="flex items-center gap-1.5">
                 <span>🏦 Transferencias Bancarias (BAC/Otros):</span>
               </span>
-              <span class="font-mono font-bold text-white">L. {{ (dashboardData?.cierre_caja?.ventas_transferencia || 0).toFixed(2) }}</span>
+              <span class="font-mono font-bold text-white">L. {{ (displayedCierre?.ventas_transferencia || 0).toFixed(2) }}</span>
+            </div>
+
+            <div v-if="(displayedCierre?.ventas_mixto || 0) > 0" class="flex justify-between items-center text-slate-300">
+              <span class="flex items-center gap-1.5">
+                <span>🔀 Cobro Mixto:</span>
+              </span>
+              <span class="font-mono font-bold text-white">L. {{ (displayedCierre?.ventas_mixto || 0).toFixed(2) }}</span>
             </div>
 
             <div class="flex justify-between items-center text-slate-400 pt-1 border-t border-slate-700/60">
               <span>Total Facturado Bruto:</span>
-              <span class="font-mono font-bold text-slate-200">L. {{ (dashboardData?.cierre_caja?.total_ingresos || 0).toFixed(2) }}</span>
+              <span class="font-mono font-bold text-slate-200">L. {{ (displayedCierre?.total_ingresos || 0).toFixed(2) }}</span>
             </div>
 
             <div class="flex justify-between items-center text-rose-400">
-              <span>Devoluciones Totales del Día:</span>
-              <span class="font-mono font-bold">- L. {{ (dashboardData?.cierre_caja?.total_devoluciones_monto || 0).toFixed(2) }}</span>
+              <span>Devoluciones Totales:</span>
+              <span class="font-mono font-bold">- L. {{ (displayedCierre?.total_devoluciones_monto || 0).toFixed(2) }}</span>
             </div>
           </div>
 
@@ -258,16 +322,128 @@
           <div class="pt-3 border-t border-slate-700 flex items-center justify-between bg-slate-900/60 p-3 rounded-xl border border-sky-500/20">
             <div>
               <p class="text-[10px] uppercase font-black text-sky-400 tracking-wider">
-                Ingreso Neto Real del Negocio:
+                {{ selectedTurno ? 'Ingreso Neto del Turno:' : 'Ingreso Neto Real del Negocio:' }}
               </p>
               <p class="text-[10px] text-slate-400">Ventas brutas menos devoluciones</p>
             </div>
             <p class="text-xl font-black text-sky-300 font-mono">
-              L. {{ (dashboardData?.cierre_caja?.total_neto_ingresos || 0).toFixed(2) }}
+              L. {{ (displayedCierre?.total_neto_ingresos || 0).toFixed(2) }}
             </p>
           </div>
         </div>
 
+      </div>
+
+      <!-- Desglose Individual por Usuario / Fondo Inicial de Caja -->
+      <div v-if="turnosDelDia.length > 0" class="mt-5 pt-4 border-t border-slate-700/80">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+          <div>
+            <h3 class="text-xs font-black uppercase tracking-wider text-amber-400 flex items-center gap-1.5">
+              <span>👥</span>
+              <span>Desglose de Cajas por Usuario (Fondo Inicial Individual)</span>
+            </h3>
+            <p class="text-[11px] text-slate-400">
+              Cada cajero inicia con su propio fondo de apertura y cuadra únicamente sus ventas, salidas y devoluciones.
+            </p>
+          </div>
+          <span class="text-[10px] text-slate-400 font-mono">
+            Haz clic en una fila para ver el detalle arriba
+          </span>
+        </div>
+
+        <div class="overflow-x-auto rounded-2xl border border-slate-700/80 bg-slate-900/50">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-slate-800/90 text-[10px] font-extrabold uppercase text-slate-400 border-b border-slate-700">
+              <tr>
+                <th class="px-3 py-2.5">Cajero / Turno</th>
+                <th class="px-3 py-2.5">Estado</th>
+                <th class="px-3 py-2.5 text-right">Fondo Inicial</th>
+                <th class="px-3 py-2.5 text-right">Ventas Ef.</th>
+                <th class="px-3 py-2.5 text-right">Salidas</th>
+                <th class="px-3 py-2.5 text-right">Dev. Ef.</th>
+                <th class="px-3 py-2.5 text-right text-amber-300">Esperado Gaveta</th>
+                <th class="px-3 py-2.5 text-right">Contado</th>
+                <th class="px-3 py-2.5 text-right">Diferencia</th>
+                <th class="px-3 py-2.5 text-center">Acción</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-800">
+              <tr
+                v-for="t in turnosDelDia"
+                :key="t.id"
+                @click="selectedTurnoId = t.id"
+                class="cursor-pointer transition hover:bg-slate-800/60"
+                :class="String(selectedTurnoId) === String(t.id) ? 'bg-slate-800/90 ring-1 ring-inset ring-amber-400/50' : ''"
+              >
+                <td class="px-3 py-2.5">
+                  <div class="font-bold text-white flex items-center gap-1.5">
+                    <span>{{ t.usuario_nombre }}</span>
+                    <span v-if="t.usuario_id === user?.id" class="px-1.5 py-0.5 text-[9px] font-black rounded bg-amber-500/20 text-amber-300">
+                      TÚ
+                    </span>
+                  </div>
+                  <div class="text-[10px] text-slate-400 font-mono">
+                    Turno #{{ t.id }} • {{ formatTime(t.fecha_apertura) }}
+                  </div>
+                </td>
+                <td class="px-3 py-2.5">
+                  <span
+                    class="px-2 py-0.5 rounded-full text-[10px] font-black uppercase"
+                    :class="t.estado === 'ABIERTA' ? 'bg-emerald-500/20 text-emerald-300' : 'bg-rose-500/20 text-rose-300'"
+                  >
+                    {{ t.estado === 'ABIERTA' ? 'Abierta' : 'Cerrada' }}
+                  </span>
+                </td>
+                <td class="px-3 py-2.5 text-right font-mono font-bold text-white">
+                  L. {{ Number(t.monto_inicial || 0).toFixed(2) }}
+                </td>
+                <td class="px-3 py-2.5 text-right font-mono text-emerald-300">
+                  +L. {{ Number(t.ventas_efectivo || 0).toFixed(2) }}
+                </td>
+                <td class="px-3 py-2.5 text-right font-mono text-rose-300">
+                  -L. {{ Number(t.salidas_efectivo_total || 0).toFixed(2) }}
+                </td>
+                <td class="px-3 py-2.5 text-right font-mono text-rose-300">
+                  -L. {{ Number(t.devoluciones_efectivo_total || 0).toFixed(2) }}
+                </td>
+                <td class="px-3 py-2.5 text-right font-mono font-black text-amber-300">
+                  L. {{ Number(t.efectivo_esperado_gaveta || 0).toFixed(2) }}
+                </td>
+                <td class="px-3 py-2.5 text-right font-mono text-slate-200">
+                  {{ t.estado === 'CERRADA' && t.monto_final_real !== null ? `L. ${Number(t.monto_final_real).toFixed(2)}` : '—' }}
+                </td>
+                <td class="px-3 py-2.5 text-right font-mono font-bold">
+                  <span
+                    v-if="t.estado === 'CERRADA' && t.diferencia !== null"
+                    :class="Number(t.diferencia) === 0 ? 'text-emerald-300' : Number(t.diferencia) > 0 ? 'text-sky-300' : 'text-rose-400'"
+                  >
+                    {{ Number(t.diferencia) > 0 ? '+' : '' }}L. {{ Number(t.diferencia).toFixed(2) }}
+                  </span>
+                  <span v-else class="text-slate-500">—</span>
+                </td>
+                <td class="px-3 py-2.5 text-center" @click.stop>
+                  <button
+                    v-if="t.estado === 'ABIERTA' && canCloseTurno(t)"
+                    type="button"
+                    @click="openFinalizarDiaModal(t)"
+                    class="px-2.5 py-1 bg-rose-600 hover:bg-rose-500 text-white rounded-lg text-[10px] font-black transition cursor-pointer"
+                  >
+                    🏁 Cerrar
+                  </button>
+                  <button
+                    v-else-if="t.estado === 'CERRADA'"
+                    type="button"
+                    @click="printArqueoTicket(t)"
+                    class="px-2.5 py-1 bg-slate-700 hover:bg-slate-600 text-white rounded-lg text-[10px] font-bold transition cursor-pointer"
+                  >
+                    🖨️ Arqueo
+                  </button>
+                  <span v-else class="text-[10px] text-slate-500">Solo Admin/Titular</span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
 
@@ -278,19 +454,21 @@
       <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
         <p class="text-[10px] font-extrabold uppercase text-slate-400">Fondo Inicial de Caja</p>
         <p class="text-xl font-black text-opalo-600 mt-1">
-          L. {{ dashboardData?.cierre_caja?.fondo_inicial_caja?.toFixed(2) || '0.00' }}
+          L. {{ (displayedCierre?.fondo_inicial_caja || 0).toFixed(2) }}
         </p>
-        <p class="text-[10px] text-slate-400 mt-0.5">Efectivo inicial en apertura</p>
+        <p class="text-[10px] text-slate-400 mt-0.5">
+          {{ selectedTurno ? `Fondo de ${selectedTurno.usuario_nombre}` : 'Suma de fondos iniciales del día' }}
+        </p>
       </div>
 
       <!-- 2. Ventas Facturadas Brutas -->
       <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
         <p class="text-[10px] font-extrabold uppercase text-slate-400">Total Facturado Bruto</p>
         <p class="text-xl font-black text-slate-900 mt-1">
-          L. {{ dashboardData?.cierre_caja?.total_ingresos?.toFixed(2) || '0.00' }}
+          L. {{ (displayedCierre?.total_ingresos || 0).toFixed(2) }}
         </p>
         <p class="text-[10px] text-slate-400 mt-0.5">
-          {{ dashboardData?.cierre_caja?.ventas_realizadas || 0 }} transacciones
+          {{ displayedCierre?.ventas_realizadas || 0 }} transacciones
         </p>
       </div>
 
@@ -298,13 +476,13 @@
       <div class="bg-white p-4 rounded-2xl border border-rose-200 bg-rose-50/20 shadow-xs">
         <p class="text-[10px] font-extrabold uppercase text-rose-600 flex items-center gap-1">
           <span>↩️</span>
-          <span>Devoluciones del Día</span>
+          <span>{{ selectedTurno ? 'Devoluciones del Turno' : 'Devoluciones del Día' }}</span>
         </p>
         <p class="text-xl font-black text-rose-700 mt-1">
-          -L. {{ dashboardData?.cierre_caja?.total_devoluciones_monto?.toFixed(2) || '0.00' }}
+          -L. {{ (displayedCierre?.total_devoluciones_monto || 0).toFixed(2) }}
         </p>
         <p class="text-[10px] text-rose-500 mt-0.5 font-semibold">
-          {{ dashboardData?.cierre_caja?.total_devoluciones_cantidad || 0 }} reembolsos procesados
+          {{ displayedCierre?.total_devoluciones_cantidad || 0 }} reembolsos procesados
         </p>
       </div>
 
@@ -315,10 +493,13 @@
           <span>Ingreso Neto en Caja</span>
         </p>
         <p class="text-xl font-black text-emerald-600 mt-1">
-          L. {{ dashboardData?.cierre_caja?.total_neto_ingresos?.toFixed(2) || dashboardData?.cierre_caja?.total_ingresos?.toFixed(2) || '0.00' }}
+          L. {{ (displayedCierre?.total_neto_ingresos ?? displayedCierre?.total_ingresos ?? 0).toFixed(2) }}
         </p>
-        <p class="text-[10px] text-emerald-600 mt-0.5 font-semibold">
-          ISV 15%: L. {{ dashboardData?.cierre_caja?.isv_15?.toFixed(2) || '0.00' }}
+        <p class="text-[10px] text-emerald-600 mt-0.5 font-semibold" v-if="selectedTurno">
+          Turno #{{ selectedTurno.id }} • {{ selectedTurno.usuario_nombre }}
+        </p>
+        <p class="text-[10px] text-emerald-600 mt-0.5 font-semibold" v-else>
+          ISV 15%: L. {{ (displayedCierre?.isv_15 || 0).toFixed(2) }}
         </p>
       </div>
 
@@ -326,12 +507,12 @@
       <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
         <p class="text-[10px] font-extrabold uppercase text-slate-400">Desglose por Métodos</p>
         <div class="mt-1 space-y-0.5">
-          <div v-for="p in dashboardData?.cierre_caja?.desglose_pagos" :key="p.metodo_pago" class="flex justify-between text-[11px]">
+          <div v-for="p in displayedCierre?.desglose_pagos" :key="p.metodo_pago" class="flex justify-between text-[11px]">
             <span class="text-slate-500 font-semibold">{{ p.metodo_pago }}:</span>
             <span class="font-bold text-slate-800">L. {{ parseFloat(p.total).toFixed(2) }}</span>
           </div>
-          <div v-if="!dashboardData?.cierre_caja?.desglose_pagos?.length" class="text-[11px] text-slate-400">
-            Sin operaciones en esta fecha
+          <div v-if="!displayedCierre?.desglose_pagos?.length" class="text-[11px] text-slate-400">
+            Sin operaciones en esta selección
           </div>
         </div>
       </div>
@@ -948,8 +1129,12 @@
               🏁
             </div>
             <div>
-              <h3 class="text-base font-black text-slate-900">Finalizar Día y Arqueo de Caja</h3>
-              <p class="text-xs text-slate-500">Conteo físico del efectivo y cierre oficial de turno</p>
+              <h3 class="text-base font-black text-slate-900">Finalizar Turno y Arqueo de Caja</h3>
+              <p class="text-xs text-slate-500">
+                Cajero(a): <b class="text-slate-800">{{ closingTurno?.usuario_nombre || 'Cajero' }}</b>
+                • Turno #{{ closingTurno?.id }}
+                • Apertura: {{ formatDateTime(closingTurno?.fecha_apertura) }}
+              </p>
             </div>
           </div>
           <button 
@@ -964,31 +1149,31 @@
         <!-- 1. Resumen Matemático del Cuadre -->
         <div class="p-3.5 bg-slate-900 text-white rounded-2xl border border-slate-800 space-y-2">
           <p class="text-[10px] font-black uppercase text-amber-400 tracking-wider">
-            Resumen de la Gaveta de Efectivo:
+            Resumen de la Gaveta de {{ closingTurno?.usuario_nombre || 'Turno Activo' }}:
           </p>
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs font-mono">
             <div class="bg-slate-800 p-2 rounded-xl">
               <span class="text-[10px] text-slate-400 block">Fondo Inicial:</span>
-              <b class="text-white">L. {{ (dashboardData?.cierre_caja?.fondo_inicial_caja || 0).toFixed(2) }}</b>
+              <b class="text-white">L. {{ Number(closingTurno?.fondo_inicial_caja ?? closingTurno?.monto_inicial ?? 0).toFixed(2) }}</b>
             </div>
             <div class="bg-slate-800 p-2 rounded-xl">
               <span class="text-[10px] text-emerald-400 block">(+) Ventas Ef.:</span>
-              <b class="text-emerald-300">+L. {{ (dashboardData?.cierre_caja?.ventas_efectivo || 0).toFixed(2) }}</b>
+              <b class="text-emerald-300">+L. {{ Number(closingTurno?.ventas_efectivo ?? 0).toFixed(2) }}</b>
             </div>
             <div class="bg-slate-800 p-2 rounded-xl">
               <span class="text-[10px] text-rose-400 block">(-) Salidas/Vales:</span>
-              <b class="text-rose-300">-L. {{ (dashboardData?.cierre_caja?.salidas_efectivo_total || 0).toFixed(2) }}</b>
+              <b class="text-rose-300">-L. {{ Number(closingTurno?.salidas_efectivo_total ?? 0).toFixed(2) }}</b>
             </div>
             <div class="bg-slate-800 p-2 rounded-xl">
               <span class="text-[10px] text-rose-300 block">(-) Devoluciones:</span>
-              <b class="text-rose-300">-L. {{ (dashboardData?.cierre_caja?.devoluciones_efectivo_total || 0).toFixed(2) }}</b>
+              <b class="text-rose-300">-L. {{ Number(closingTurno?.devoluciones_efectivo_total ?? 0).toFixed(2) }}</b>
             </div>
           </div>
 
           <div class="pt-2 border-t border-slate-800 flex justify-between items-center">
             <span class="text-xs font-bold text-slate-300">Total Efectivo Esperado en Gaveta:</span>
             <span class="text-base font-black text-amber-300 font-mono">
-              L. {{ (dashboardData?.cierre_caja?.efectivo_esperado_gaveta || 0).toFixed(2) }}
+              L. {{ expectedCashInDrawer.toFixed(2) }}
             </span>
           </div>
         </div>
@@ -1212,10 +1397,64 @@ const returnForm = reactive({
 });
 
 // Finalizar Día y Arqueo de Caja
+const selectedTurnoId = ref(null);
+const closingTurno = ref(null);
 const isFinalizarDiaModalOpen = ref(false);
 const isSubmittingCierre = ref(false);
 const cierreError = ref('');
 const showDenominations = ref(false);
+
+const isAdmin = computed(() => String(user.value?.rol || '').toUpperCase() === 'ADMIN');
+
+const canCloseTurno = (turno) => {
+  if (!turno || turno.estado !== 'ABIERTA') return false;
+  return isAdmin.value || String(turno.usuario_id) === String(user.value?.id);
+};
+
+const turnosDelDia = computed(() => dashboardData.value?.cierre_caja?.turnos_dia || []);
+
+const dayStatusCounts = computed(() => {
+  const list = turnosDelDia.value;
+  return {
+    abiertas: list.filter(t => t.estado === 'ABIERTA').length,
+    cerradas: list.filter(t => t.estado === 'CERRADA').length
+  };
+});
+
+const selectedTurno = computed(() => {
+  if (!selectedTurnoId.value || selectedTurnoId.value === 'ALL') return null;
+  return turnosDelDia.value.find(t => String(t.id) === String(selectedTurnoId.value)) || null;
+});
+
+const activeTurnoForHeader = computed(() => {
+  if (selectedTurno.value) return selectedTurno.value;
+  const ownOpen = turnosDelDia.value.find(
+    t => t.estado === 'ABIERTA' && String(t.usuario_id) === String(user.value?.id)
+  );
+  if (ownOpen) return ownOpen;
+  if (isAdmin.value) {
+    const anyOpen = turnosDelDia.value.find(t => t.estado === 'ABIERTA');
+    if (anyOpen) return anyOpen;
+  }
+  return dashboardData.value?.cierre_caja?.turno_activo || turnosDelDia.value[0] || null;
+});
+
+const displayedCierre = computed(() => {
+  const base = dashboardData.value?.cierre_caja || {};
+  const t = selectedTurno.value;
+  if (!t) return base;
+
+  const desglose = [];
+  if (Number(t.ventas_efectivo || 0) > 0) desglose.push({ metodo_pago: 'EFECTIVO', total: Number(t.ventas_efectivo) });
+  if (Number(t.ventas_tarjeta || 0) > 0) desglose.push({ metodo_pago: 'TARJETA', total: Number(t.ventas_tarjeta) });
+  if (Number(t.ventas_transferencia || 0) > 0) desglose.push({ metodo_pago: 'TRANSFERENCIA', total: Number(t.ventas_transferencia) });
+  if (Number(t.ventas_mixto || 0) > 0) desglose.push({ metodo_pago: 'MIXTO', total: Number(t.ventas_mixto) });
+
+  return {
+    ...t,
+    desglose_pagos: desglose
+  };
+});
 
 const conteoForm = reactive({
   monto_real: '',
@@ -1239,7 +1478,8 @@ const recalculateFromDenominations = () => {
 };
 
 const expectedCashInDrawer = computed(() => {
-  return parseFloat(dashboardData.value?.cierre_caja?.efectivo_esperado_gaveta || 0);
+  const t = closingTurno.value || activeTurnoForHeader.value;
+  return parseFloat(t?.efectivo_esperado_gaveta ?? t?.monto_final_esperado ?? 0);
 });
 
 const cashDifference = computed(() => {
@@ -1248,7 +1488,17 @@ const cashDifference = computed(() => {
   return parseFloat((real - expectedCashInDrawer.value).toFixed(2));
 });
 
-const openFinalizarDiaModal = () => {
+const openFinalizarDiaModal = (turno = null) => {
+  const target = turno?.id ? turno : activeTurnoForHeader.value;
+  if (!target || target.estado !== 'ABIERTA') {
+    alert('No hay un turno abierto seleccionado para cerrar.');
+    return;
+  }
+  if (!canCloseTurno(target)) {
+    alert('Solo un Administrador o el cajero titular puede cerrar este turno.');
+    return;
+  }
+  closingTurno.value = target;
   cierreError.value = '';
   showDenominations.value = false;
   conteoForm.monto_real = '';
@@ -1286,6 +1536,29 @@ const loadDashboard = async () => {
     const res = await apiFetch(`/reportes/dashboard?fecha=${selectedDate.value}`);
     if (res.success) {
       dashboardData.value = res.data;
+      const list = res.data?.cierre_caja?.turnos_dia || [];
+      const currentValid =
+        selectedTurnoId.value === 'ALL' ||
+        list.some(t => String(t.id) === String(selectedTurnoId.value));
+
+      if (!currentValid) {
+        const ownOpen = list.find(
+          t => t.estado === 'ABIERTA' && String(t.usuario_id) === String(user.value?.id)
+        );
+        const ownLatest = list.find(t => String(t.usuario_id) === String(user.value?.id));
+        const activeId = res.data?.cierre_caja?.turno_activo?.id;
+        if (ownOpen) {
+          selectedTurnoId.value = ownOpen.id;
+        } else if (ownLatest) {
+          selectedTurnoId.value = ownLatest.id;
+        } else if (activeId) {
+          selectedTurnoId.value = activeId;
+        } else if (list.length > 1) {
+          selectedTurnoId.value = 'ALL';
+        } else {
+          selectedTurnoId.value = list[0]?.id || null;
+        }
+      }
     }
   } catch (err) {
     console.error('Error al cargar dashboard:', err);
@@ -1593,16 +1866,20 @@ const submitFinalizarDia = async () => {
       body: {
         monto_final_real: parseFloat(conteoForm.monto_real),
         notas: conteoForm.notas ? conteoForm.notas.trim() : null,
-        turno_id: dashboardData.value?.cierre_caja?.turno_activo?.id
+        turno_id: closingTurno.value?.id
       }
     });
 
     if (res && res.success) {
       isFinalizarDiaModalOpen.value = false;
-      alert(`¡Día finalizado exitosamente! Caja cerrada con una diferencia de L. ${res.data.diferencia.toFixed(2)}.`);
+      alert(`¡Turno #${res.data.id} cerrado exitosamente! Diferencia: L. ${res.data.diferencia.toFixed(2)}.`);
       
-      // Imprimir comprobante térmico de arqueo
-      printArqueoTicket(res.data);
+      // Imprimir comprobante térmico de arqueo con los datos aislados del turno cerrado
+      printArqueoTicket({
+        ...closingTurno.value,
+        ...res.data
+      });
+      closingTurno.value = null;
 
       // Recargar métricas actualizadas
       loadAllData();
@@ -1616,21 +1893,29 @@ const submitFinalizarDia = async () => {
   }
 };
 
-// Imprimir Comprobante Oficial de Arqueo y Cierre del Día
+// Imprimir Comprobante Oficial de Arqueo y Cierre del Turno
 const printArqueoTicket = (turno) => {
   if (!turno) return;
-  const cierre = dashboardData.value?.cierre_caja || {};
-  
-  const fondoInicial = parseFloat(turno.monto_inicial || cierre.fondo_inicial_caja || 0);
-  const ventasEf = parseFloat(turno.ventas_efectivo || cierre.ventas_efectivo || 0);
-  const ventasTarj = parseFloat(turno.ventas_tarjeta || cierre.ventas_tarjeta || 0);
-  const ventasTransf = parseFloat(turno.ventas_transferencia || cierre.ventas_transferencia || 0);
-  const totalFacturado = ventasEf + ventasTarj + ventasTransf;
-  const salidasEf = parseFloat(turno.salidas_efectivo || cierre.salidas_efectivo_total || 0);
-  const devEf = parseFloat(turno.devoluciones_efectivo || cierre.devoluciones_efectivo_total || 0);
-  const montoEsperado = parseFloat(turno.monto_final_esperado || cierre.efectivo_esperado_gaveta || (fondoInicial + ventasEf - salidasEf - devEf));
-  const montoReal = parseFloat(turno.monto_final_real || 0);
-  const diferencia = parseFloat(turno.diferencia !== null && turno.diferencia !== undefined ? turno.diferencia : (montoReal - montoEsperado));
+
+  const fondoInicial = parseFloat(turno.monto_inicial ?? turno.fondo_inicial_caja ?? 0);
+  const ventasEf = parseFloat(turno.ventas_efectivo ?? 0);
+  const ventasTarj = parseFloat(turno.ventas_tarjeta ?? 0);
+  const ventasTransf = parseFloat(turno.ventas_transferencia ?? 0);
+  const ventasMixto = parseFloat(turno.ventas_mixto ?? 0);
+  const totalFacturado = ventasEf + ventasTarj + ventasTransf + ventasMixto;
+  const salidasEf = parseFloat(turno.salidas_efectivo ?? turno.salidas_efectivo_total ?? 0);
+  const devEf = parseFloat(turno.devoluciones_efectivo ?? turno.devoluciones_efectivo_total ?? 0);
+  const montoEsperado = parseFloat(
+    turno.monto_final_esperado ??
+    turno.efectivo_esperado_gaveta ??
+    (fondoInicial + ventasEf - salidasEf - devEf)
+  );
+  const montoReal = parseFloat(turno.monto_final_real ?? 0);
+  const diferencia = parseFloat(
+    turno.diferencia !== null && turno.diferencia !== undefined
+      ? turno.diferencia
+      : (montoReal - montoEsperado)
+  );
 
   const logoHtml = companyConfig.value?.logo_url 
     ? `<img src="${getFullLogoUrl(companyConfig.value.logo_url)}" alt="Logo" />` 
@@ -1719,6 +2004,11 @@ const printArqueoTicket = (turno) => {
         <span>Transferencias Bancarias:</span>
         <span class="font-mono">L. ${ventasTransf.toFixed(2)}</span>
       </div>
+      ${ventasMixto > 0 ? `
+      <div class="flex justify-between text-[10px]">
+        <span>Cobros Mixtos:</span>
+        <span class="font-mono">L. ${ventasMixto.toFixed(2)}</span>
+      </div>` : ''}
       <div class="border-t border-slate-300 pt-1 mt-1 flex justify-between text-[11px] font-black">
         <span>GRAN TOTAL FACTURADO:</span>
         <span class="font-mono">L. ${totalFacturado.toFixed(2)}</span>

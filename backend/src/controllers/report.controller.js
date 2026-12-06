@@ -3,12 +3,101 @@ const { successResponse } = require('../utils/response');
 const { getLocalDateString } = require('../utils/date');
 
 /**
+ * Calcula las métricas exactas y aisladas de un turno de caja individual (por usuario)
+ */
+const buildShiftSummary = async (turno) => {
+  const start = turno.fecha_apertura;
+  const end = turno.estado === 'CERRADA' && turno.fecha_cierre ? turno.fecha_cierre : null;
+  const endClause = end ? ' AND created_at <= ?' : '';
+
+  const salesParams = end ? [turno.usuario_id, start, end] : [turno.usuario_id, start];
+
+  const [salesTotals] = await db.query(
+    `SELECT
+       COUNT(*) AS cantidad_ventas,
+       COALESCE(SUM(total), 0) AS total_ingresos,
+       COALESCE(SUM(CASE WHEN metodo_pago = 'EFECTIVO' THEN total WHEN metodo_pago = 'MIXTO' THEN monto_efectivo ELSE 0 END), 0) AS sum_efectivo,
+       COALESCE(SUM(CASE WHEN metodo_pago = 'TARJETA' THEN total WHEN metodo_pago = 'MIXTO' THEN monto_tarjeta ELSE 0 END), 0) AS sum_tarjeta,
+       COALESCE(SUM(CASE WHEN metodo_pago = 'TRANSFERENCIA' THEN total WHEN metodo_pago = 'MIXTO' THEN monto_transferencia ELSE 0 END), 0) AS sum_transferencia,
+       COALESCE(SUM(CASE WHEN metodo_pago = 'MIXTO' THEN total ELSE 0 END), 0) AS sum_mixto
+     FROM ventas
+     WHERE usuario_id = ? AND created_at >= ?${endClause} AND estado != 'ANULADA'`,
+    salesParams
+  );
+
+  const salidasParams = end
+    ? [turno.id, turno.usuario_id, start, end]
+    : [turno.id, turno.usuario_id, start];
+  const [salidasTotals] = await db.query(
+    `SELECT
+       COUNT(*) AS cantidad_salidas,
+       COALESCE(SUM(monto), 0) AS total_salidas
+     FROM gastos_financieros
+     WHERE ((turno_caja_id = ?) OR (usuario_id = ? AND turno_caja_id IS NULL AND created_at >= ?${endClause}))
+       AND metodo_pago = 'EFECTIVO'
+       AND estado = 'PAGADO'`,
+    salidasParams
+  );
+
+  const devParams = end ? [turno.usuario_id, start, end] : [turno.usuario_id, start];
+  const [devTotals] = await db.query(
+    `SELECT
+       COUNT(*) AS total_devoluciones,
+       COALESCE(SUM(monto_total), 0) AS total_devuelto,
+       COUNT(CASE WHEN metodo_reembolso = 'EFECTIVO' THEN 1 END) AS cantidad_dev_efectivo,
+       COALESCE(SUM(CASE WHEN metodo_reembolso = 'EFECTIVO' THEN monto_total ELSE 0 END), 0) AS total_dev_efectivo
+     FROM devoluciones
+     WHERE usuario_id = ? AND created_at >= ?${endClause}`,
+    devParams
+  );
+
+  const montoInicial = parseFloat(turno.monto_inicial || 0);
+  const ventasEf = parseFloat(salesTotals[0]?.sum_efectivo || 0);
+  const ventasTarj = parseFloat(salesTotals[0]?.sum_tarjeta || 0);
+  const ventasTransf = parseFloat(salesTotals[0]?.sum_transferencia || 0);
+  const ventasMixto = parseFloat(salesTotals[0]?.sum_mixto || 0);
+  const totalIngresos = parseFloat(salesTotals[0]?.total_ingresos || 0);
+  const salidasEf = parseFloat(salidasTotals[0]?.total_salidas || 0);
+  const devEf = parseFloat(devTotals[0]?.total_dev_efectivo || 0);
+  const devTotal = parseFloat(devTotals[0]?.total_devuelto || 0);
+  const efectivoEsperado = parseFloat((montoInicial + ventasEf - salidasEf - devEf).toFixed(2));
+
+  return {
+    ...turno,
+    monto_inicial: montoInicial,
+    fondo_inicial_caja: montoInicial,
+    ventas_realizadas: salesTotals[0]?.cantidad_ventas || 0,
+    total_ingresos: totalIngresos,
+    ventas_efectivo: ventasEf,
+    ventas_tarjeta: ventasTarj,
+    ventas_transferencia: ventasTransf,
+    ventas_mixto: ventasMixto,
+    salidas_efectivo_total: salidasEf,
+    salidas_efectivo: salidasEf,
+    salidas_efectivo_cantidad: salidasTotals[0]?.cantidad_salidas || 0,
+    devoluciones_efectivo_total: devEf,
+    devoluciones_efectivo: devEf,
+    devoluciones_efectivo_cantidad: devTotals[0]?.cantidad_dev_efectivo || 0,
+    total_devoluciones_monto: devTotal,
+    total_devoluciones_cantidad: devTotals[0]?.total_devoluciones || 0,
+    total_neto_ingresos: parseFloat((totalIngresos - devTotal).toFixed(2)),
+    efectivo_esperado_gaveta: efectivoEsperado,
+    monto_final_esperado: turno.estado === 'CERRADA' && turno.monto_final_esperado !== null
+      ? parseFloat(turno.monto_final_esperado)
+      : efectivoEsperado,
+    monto_final_real: turno.monto_final_real !== null ? parseFloat(turno.monto_final_real) : null,
+    diferencia: turno.diferencia !== null ? parseFloat(turno.diferencia) : null
+  };
+};
+
+/**
  * Resumen de métricas para el Dashboard y Cierre de Caja
  * GET /api/v1/reportes/dashboard?fecha=2026-11-09
  */
 const getDashboardSummary = async (req, res, next) => {
   try {
     const today = req.query.fecha || getLocalDateString();
+    const isToday = today === getLocalDateString();
 
     // 1. Resumen de ventas del día
     const [salesSummary] = await db.query(
@@ -56,14 +145,6 @@ const getDashboardSummary = async (req, res, next) => {
       [today]
     );
 
-    // Fondo inicial de cambio registrado en turnos de caja
-    const [turnosHoy] = await db.query(
-      `SELECT COALESCE(SUM(monto_inicial), 0) AS total_fondo_inicial
-       FROM turnos_caja
-       WHERE DATE(fecha_apertura) = ?`,
-      [today]
-    );
-
     // Egresos / Salidas de dinero en efectivo de la caja del día
     const [salidasHoy] = await db.query(
       `SELECT 
@@ -86,47 +167,49 @@ const getDashboardSummary = async (req, res, next) => {
       [today]
     );
 
-    // Información del turno de caja del día (abierto o más reciente)
-    let [turnosInfo] = await db.query(
-      `SELECT t.*, u.nombre AS usuario_nombre, u.email AS usuario_email
-       FROM turnos_caja t
-       INNER JOIN usuarios u ON t.usuario_id = u.id
-       WHERE DATE(t.fecha_apertura) = ?
-       ORDER BY t.id DESC
-       LIMIT 1`,
-      [today]
+    // Todos los turnos de caja por usuario en la fecha (y turnos abiertos actuales si es hoy)
+    const [rawTurnos] = await db.query(
+      isToday
+        ? `SELECT t.*, u.nombre AS usuario_nombre, u.email AS usuario_email
+           FROM turnos_caja t
+           INNER JOIN usuarios u ON t.usuario_id = u.id
+           WHERE DATE(t.fecha_apertura) = ? OR DATE(t.fecha_cierre) = ? OR t.estado = 'ABIERTA'
+           ORDER BY FIELD(t.estado, 'ABIERTA', 'CERRADA'), t.id DESC`
+        : `SELECT t.*, u.nombre AS usuario_nombre, u.email AS usuario_email
+           FROM turnos_caja t
+           INNER JOIN usuarios u ON t.usuario_id = u.id
+           WHERE DATE(t.fecha_apertura) = ? OR DATE(t.fecha_cierre) = ?
+           ORDER BY FIELD(t.estado, 'ABIERTA', 'CERRADA'), t.id DESC`,
+      [today, today]
     );
 
-    // Si no hay turno con fecha exacta de hoy pero hay un turno abierto actualmente en el sistema
-    if (turnosInfo.length === 0) {
-      const [turnosAbiertos] = await db.query(
-        `SELECT t.*, u.nombre AS usuario_nombre, u.email AS usuario_email
-         FROM turnos_caja t
-         INNER JOIN usuarios u ON t.usuario_id = u.id
-         WHERE t.estado = 'ABIERTA'
-         ORDER BY t.id DESC
-         LIMIT 1`
-      );
-      if (turnosAbiertos.length > 0) {
-        turnosInfo = turnosAbiertos;
-      }
+    const turnosDia = [];
+    for (const t of rawTurnos) {
+      turnosDia.push(await buildShiftSummary(t));
     }
 
-    // Cálculo de montos reales por métodos de pago (incluye partes de MIXTO)
+    // Priorizar el turno abierto del usuario autenticado, si tiene uno; sino el primero abierto/reciente
+    const currentUserId = req.user?.id;
+    const turnoActivo =
+      turnosDia.find((t) => t.usuario_id === currentUserId && t.estado === 'ABIERTA') ||
+      turnosDia.find((t) => t.estado === 'ABIERTA') ||
+      turnosDia[0] ||
+      null;
+
+    // Cálculo de montos reales consolidados del día
     const ventasEfectivo = parseFloat(breakdownTotals[0]?.sum_efectivo || 0);
     const ventasTarjeta = parseFloat(breakdownTotals[0]?.sum_tarjeta || 0);
     const ventasTransferencia = parseFloat(breakdownTotals[0]?.sum_transferencia || 0);
     const ventasMixto = parseFloat(breakdownTotals[0]?.sum_mixto || 0);
-    
-    const totalTurnosHoy = parseFloat(turnosHoy[0]?.total_fondo_inicial || 0);
-    const fondoInicial = totalTurnosHoy > 0 
-      ? totalTurnosHoy 
-      : (turnosInfo.length > 0 ? parseFloat(turnosInfo[0].monto_inicial || 0) : 0);
+
+    const fondoInicial = parseFloat(
+      turnosDia.reduce((acc, t) => acc + (parseFloat(t.monto_inicial) || 0), 0).toFixed(2)
+    );
 
     const salidasEfectivo = parseFloat(salidasHoy[0]?.total_salidas || 0);
     const devolucionesEfectivo = parseFloat(devEfectivoHoy[0]?.total_dev_efectivo || 0);
 
-    // Dinero Físico en Efectivo que debe haber exactamente en la gaveta
+    // Dinero Físico en Efectivo consolidado en todas las gavetas
     const efectivoEsperadoGaveta = parseFloat((fondoInicial + ventasEfectivo - salidasEfectivo - devolucionesEfectivo).toFixed(2));
 
     // 4. Cantidad de variantes con stock crítico / agotado
@@ -169,7 +252,8 @@ const getDashboardSummary = async (req, res, next) => {
           devoluciones_efectivo_cantidad: devEfectivoHoy[0].cantidad_dev_efectivo,
           efectivo_esperado_gaveta: efectivoEsperadoGaveta,
           desglose_pagos: paymentSummary,
-          turno_activo: turnosInfo.length > 0 ? turnosInfo[0] : null
+          turno_activo: turnoActivo,
+          turnos_dia: turnosDia
         },
         inventario: {
           total_productos: catalogCount[0].total_productos,
