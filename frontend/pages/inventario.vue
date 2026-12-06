@@ -205,11 +205,12 @@
                 <div class="flex items-center space-x-3">
                   <div class="relative w-12 h-12 rounded-xl overflow-hidden bg-slate-50 flex items-center justify-center shrink-0 border border-slate-200/80 shadow-2xs group-hover:border-opalo-300 transition">
                     <img 
-                      v-if="prod.imagen_url" 
+                      v-if="prod.imagen_url && failedProductImages[prod.id] !== prod.imagen_url" 
                       :src="formatImageUrl(prod.imagen_url)" 
                       :alt="prod.nombre"
                       class="w-full h-full object-cover group-hover:scale-105 transition duration-300"
                       loading="lazy"
+                      @error="failedProductImages[prod.id] = prod.imagen_url"
                     />
                     <div v-else class="w-full h-full bg-gradient-to-tr from-rose-50 to-pink-50 text-opalo-600 flex flex-col items-center justify-center">
                       <span class="text-base">👗</span>
@@ -1645,6 +1646,7 @@ const { isAdmin } = useAuth();
 const { formatImageUrl } = useImageUrl();
 
 const products = ref([]);
+const failedProductImages = reactive({});
 const categoriesList = ref([]);
 const suppliersList = ref([]);
 const isLoading = ref(false);

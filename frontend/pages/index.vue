@@ -127,19 +127,21 @@
                 
                 <!-- Fondo difuminado para armonizar cualquier proporción de imagen (vertical u horizontal) -->
                 <img 
-                  v-if="prod.imagen_url" 
+                  v-if="prod.imagen_url && failedProductImages[prod.id] !== prod.imagen_url" 
                   :src="formatImageUrl(prod.imagen_url)" 
                   class="absolute inset-0 w-full h-full object-cover blur-md opacity-25 scale-110 pointer-events-none select-none" 
                   aria-hidden="true"
+                  @error="failedProductImages[prod.id] = prod.imagen_url"
                 />
 
                 <!-- Fotografía principal: se adapta al contenedor al 100% sin recortarse, sin estirarse y sin deformarse -->
                 <img 
-                  v-if="prod.imagen_url" 
+                  v-if="prod.imagen_url && failedProductImages[prod.id] !== prod.imagen_url" 
                   :src="formatImageUrl(prod.imagen_url)" 
                   :alt="prod.nombre"
                   class="relative z-10 max-h-full max-w-full w-auto h-auto object-contain p-1.5 group-hover:scale-105 transition-transform duration-300 drop-shadow-2xs"
                   loading="lazy"
+                  @error="failedProductImages[prod.id] = prod.imagen_url"
                 />
 
                 <div v-else class="w-full h-full bg-gradient-to-tr from-rose-50/70 to-pink-50 text-opalo-400 flex flex-col items-center justify-center">
@@ -1439,6 +1441,7 @@ const { user } = useAuth();
 const { onEvent } = useSocket();
 const { companyConfig, getFullLogoUrl } = useCompanyConfig();
 const logoError = ref(false);
+const failedProductImages = reactive({});
 const mobilePosTab = ref('catalogo');
 
 watch(() => companyConfig.value?.logo_url, () => {
