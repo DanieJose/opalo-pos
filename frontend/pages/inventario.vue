@@ -773,6 +773,86 @@
                 </div>
               </div>
 
+              <!-- Unidades en Stock (Manual) y Stock Mínimo -->
+              <div class="sm:col-span-2 bg-white p-3.5 rounded-xl border border-slate-200 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <p class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                      <span>📦</span>
+                      <span>Unidades en Stock (Manual)</span>
+                    </p>
+                    <p class="text-[11px] text-slate-400">
+                      Ingresa manualmente cuántas unidades iniciales entran a inventario (también puedes ajustar por fila abajo)
+                    </p>
+                  </div>
+
+                  <div class="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200">
+                    <button
+                      type="button"
+                      @click="setManualStockMode('PER_VARIANT')"
+                      class="px-3 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer"
+                      :class="manualStockMode === 'PER_VARIANT'
+                        ? 'bg-emerald-600 text-white shadow-xs'
+                        : 'text-slate-500 hover:text-slate-800'"
+                    >
+                      Por cada variante
+                    </button>
+                    <button
+                      type="button"
+                      @click="setManualStockMode('TOTAL')"
+                      class="px-3 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer"
+                      :class="manualStockMode === 'TOTAL'
+                        ? 'bg-emerald-600 text-white shadow-xs'
+                        : 'text-slate-500 hover:text-slate-800'"
+                    >
+                      Total a repartir
+                    </button>
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1 border-t border-slate-100 items-end">
+                  <div>
+                    <label class="block text-[11px] font-bold text-slate-700 mb-1">
+                      {{ manualStockMode === 'TOTAL' ? 'Total Unidades en Stock *' : 'Unidades en Stock por Variante *' }}
+                    </label>
+                    <input
+                      v-model.number="manualStockUnits"
+                      @input="syncManualStockToVariants"
+                      type="number"
+                      min="0"
+                      step="1"
+                      placeholder="Ej. 10"
+                      class="w-full px-3 py-2 rounded-xl border border-emerald-200 focus:outline-none focus:ring-2 focus:ring-emerald-500 font-mono font-black text-xs bg-emerald-50/40 text-emerald-900"
+                    />
+                  </div>
+
+                  <div>
+                    <label class="block text-[11px] font-bold text-slate-700 mb-1">
+                      Stock Mínimo (Alerta)
+                    </label>
+                    <input
+                      v-model.number="manualStockMinimo"
+                      @input="syncManualMinStockToVariants"
+                      type="number"
+                      min="0"
+                      step="1"
+                      placeholder="3"
+                      class="w-full px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-opalo-500 font-mono font-bold text-xs bg-slate-50/70"
+                    />
+                  </div>
+
+                  <div class="flex items-center gap-2">
+                    <button
+                      type="button"
+                      @click="applyManualStockNow"
+                      class="flex-1 px-3 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-[11px] font-bold transition cursor-pointer"
+                    >
+                      🔄 Aplicar ({{ calculatedTotalNewStock }} uds)
+                    </button>
+                  </div>
+                </div>
+              </div>
+
               <!-- OPCIÓN: PRECIO VENTA YA CONTIENE EL ISV (15%) -->
               <div class="sm:col-span-2 p-3.5 rounded-2xl border transition-all"
                 :class="newProductData.precio_incluye_isv ? 'bg-sky-50/70 border-sky-200' : 'bg-slate-50 border-slate-200'"
@@ -1168,7 +1248,7 @@
                   <tr class="bg-slate-50 border-b border-slate-200 text-[10px] uppercase font-extrabold text-slate-500">
                     <th class="py-2.5 px-3">Talla</th>
                     <th class="py-2.5 px-3">Color</th>
-                    <th class="py-2.5 px-3">Stock Inicial</th>
+                    <th class="py-2.5 px-3">Unidades en Stock</th>
                     <th class="py-2.5 px-3">Stock Mín.</th>
                     <th class="py-2.5 px-3">Costo (L.)</th>
                     <th class="py-2.5 px-3">Venta (L.)</th>
@@ -1760,6 +1840,9 @@ const newProductError = ref('');
 const useManualProductCode = ref(false);
 const manualProductCode = ref('');
 const manualProductBarcode = ref('');
+const manualStockMode = ref('PER_VARIANT'); // 'PER_VARIANT' | 'TOTAL'
+const manualStockUnits = ref(5);
+const manualStockMinimo = ref(3);
 
 // Presets de generación
 const presetSizes = ['S', 'M', 'L', 'XL', 'Única'];
@@ -2170,8 +2253,8 @@ const generateVariantMatrix = () => {
           sku: computedSku,
           talla,
           color,
-          stock: 5,
-          stock_minimo: 3,
+          stock: Math.max(0, parseInt(manualStockUnits.value, 10) || 0),
+          stock_minimo: Math.max(0, parseInt(manualStockMinimo.value, 10) || 0),
           precio_costo: newProductData.precio_costo || 0,
           precio_venta: newProductData.precio_base || 0,
           codigo_barras: computedBarcode
@@ -2181,6 +2264,48 @@ const generateVariantMatrix = () => {
   });
 
   newProductData.variantes = generated;
+  if (manualStockMode.value === 'TOTAL') {
+    applyManualStockNow();
+  }
+};
+
+const applyManualStockNow = () => {
+  const count = newProductData.variantes.length;
+  if (count === 0) return;
+
+  const units = Math.max(0, parseInt(manualStockUnits.value, 10) || 0);
+  const minUnits = Math.max(0, parseInt(manualStockMinimo.value, 10) || 0);
+
+  if (manualStockMode.value === 'TOTAL') {
+    const base = Math.floor(units / count);
+    let remainder = units % count;
+    newProductData.variantes.forEach((v) => {
+      v.stock = base + (remainder > 0 ? 1 : 0);
+      if (remainder > 0) remainder--;
+      v.stock_minimo = minUnits;
+    });
+  } else {
+    newProductData.variantes.forEach((v) => {
+      v.stock = units;
+      v.stock_minimo = minUnits;
+    });
+  }
+};
+
+const setManualStockMode = (mode) => {
+  manualStockMode.value = mode;
+  applyManualStockNow();
+};
+
+const syncManualStockToVariants = () => {
+  applyManualStockNow();
+};
+
+const syncManualMinStockToVariants = () => {
+  const minUnits = Math.max(0, parseInt(manualStockMinimo.value, 10) || 0);
+  newProductData.variantes.forEach((v) => {
+    v.stock_minimo = minUnits;
+  });
 };
 
 const setManualCodeMode = (manual) => {
@@ -2256,8 +2381,8 @@ const addSingleVariant = () => {
     sku: `SKU-${editingProductId.value || 'NEW'}-${chosenTalla.slice(0, 3)}-${chosenColor.slice(0, 3)}-${Date.now().toString().slice(-4)}${Math.floor(Math.random() * 90 + 10)}`,
     talla: chosenTalla,
     color: chosenColor,
-    stock: 5,
-    stock_minimo: 3,
+    stock: manualStockMode.value === 'PER_VARIANT' ? Math.max(0, parseInt(manualStockUnits.value, 10) || 0) : 0,
+    stock_minimo: Math.max(0, parseInt(manualStockMinimo.value, 10) || 0),
     precio_costo: newProductData.precio_costo || 0,
     precio_venta: newProductData.precio_base || 0,
     codigo_barras: ''
@@ -2353,6 +2478,9 @@ const openNewProductModal = () => {
   useManualProductCode.value = false;
   manualProductCode.value = '';
   manualProductBarcode.value = '';
+  manualStockMode.value = 'PER_VARIANT';
+  manualStockUnits.value = 5;
+  manualStockMinimo.value = 3;
   isAddingCategory.value = false;
   newCategoryInput.value = '';
   quickCategoryError.value = '';
@@ -2384,6 +2512,11 @@ const openEditProductModal = (prod) => {
   useManualProductCode.value = true;
   manualProductCode.value = prod.variantes?.[0]?.sku || '';
   manualProductBarcode.value = prod.variantes?.[0]?.codigo_barras || '';
+  manualStockMode.value = 'TOTAL';
+  manualStockUnits.value = Array.isArray(prod.variantes)
+    ? prod.variantes.reduce((acc, v) => acc + (parseInt(v.stock, 10) || 0), 0)
+    : 0;
+  manualStockMinimo.value = prod.variantes?.[0]?.stock_minimo ?? 3;
   isAddingCategory.value = false;
   newCategoryInput.value = '';
   quickCategoryError.value = '';
