@@ -99,7 +99,7 @@ const getDashboardSummary = async (req, res, next) => {
     const today = req.query.fecha || getLocalDateString();
     const isToday = today === getLocalDateString();
     const currentUserId = req.user?.id;
-    const isAdmin = String(req.user?.rol || '').toUpperCase() === 'ADMIN';
+    const isAdmin = String(req.user?.rol_nombre || req.user?.rol?.nombre || req.user?.rol || '').toUpperCase() === 'ADMIN';
     const userFilter = isAdmin ? '' : ' AND usuario_id = ?';
     const userParams = isAdmin ? [] : [currentUserId];
 

@@ -1737,7 +1737,7 @@ import { useThermalPrint } from '~/composables/useThermalPrint';
 import { useImageUrl } from '~/composables/useImageUrl';
 const { apiFetch } = useApi();
 const { formatImageUrl } = useImageUrl();
-const { user } = useAuth();
+const { user, isAdmin } = useAuth();
 const { onEvent } = useSocket();
 const { companyConfig, getFullLogoUrl } = useCompanyConfig();
 const logoError = ref(false);
@@ -1794,8 +1794,6 @@ const scanFeedback = ref(null);
 let scanFeedbackTimer = null;
 const isLoadingProducts = ref(false);
 const searchInputRef = ref(null);
-
-const isAdmin = computed(() => String(user.value?.rol || '').toUpperCase() === 'ADMIN');
 
 // Escáner con cámara del celular para Caja POS y Producto Rápido
 const isPosCameraScannerOpen = ref(false);

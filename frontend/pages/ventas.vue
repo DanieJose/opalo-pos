@@ -1354,7 +1354,7 @@
 <script setup>
 import { useThermalPrint } from '~/composables/useThermalPrint';
 const { apiFetch } = useApi();
-const { user } = useAuth();
+const { user, isAdmin } = useAuth();
 const { onEvent } = useSocket();
 const { companyConfig, getFullLogoUrl } = useCompanyConfig();
 const logoError = ref(false);
@@ -1405,8 +1405,6 @@ const isFinalizarDiaModalOpen = ref(false);
 const isSubmittingCierre = ref(false);
 const cierreError = ref('');
 const showDenominations = ref(false);
-
-const isAdmin = computed(() => String(user.value?.rol || '').toUpperCase() === 'ADMIN');
 
 const canCloseTurno = (turno) => {
   if (!turno || turno.estado !== 'ABIERTA') return false;
