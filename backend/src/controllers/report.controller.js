@@ -98,8 +98,12 @@ const getDashboardSummary = async (req, res, next) => {
   try {
     const today = req.query.fecha || getLocalDateString();
     const isToday = today === getLocalDateString();
+    const currentUserId = req.user?.id;
+    const isAdmin = String(req.user?.rol || '').toUpperCase() === 'ADMIN';
+    const userFilter = isAdmin ? '' : ' AND usuario_id = ?';
+    const userParams = isAdmin ? [] : [currentUserId];
 
-    // 1. Resumen de ventas del día
+    // 1. Resumen de ventas del día (global para ADMIN; solo del usuario para otros roles)
     const [salesSummary] = await db.query(
       `SELECT 
           COUNT(*) AS total_ventas,
@@ -109,8 +113,8 @@ const getDashboardSummary = async (req, res, next) => {
           COALESCE(SUM(isv_15 + isv_18), 0) AS total_isv,
           COALESCE(SUM(total), 0) AS gran_total
        FROM ventas
-       WHERE DATE(created_at) = ? AND estado != 'ANULADA'`,
-      [today]
+       WHERE DATE(created_at) = ? AND estado != 'ANULADA'${userFilter}`,
+      [today, ...userParams]
     );
 
     // 2. Resumen de devoluciones del día
@@ -120,17 +124,17 @@ const getDashboardSummary = async (req, res, next) => {
           COALESCE(SUM(monto_subtotal), 0) AS total_subtotal_devuelto,
           COALESCE(SUM(monto_total), 0) AS total_devuelto
        FROM devoluciones
-       WHERE DATE(created_at) = ?`,
-      [today]
+       WHERE DATE(created_at) = ?${userFilter}`,
+      [today, ...userParams]
     );
 
     // 3. Ventas desglosadas por método de pago (Arqueo de caja)
     const [paymentSummary] = await db.query(
       `SELECT metodo_pago, COUNT(*) AS cantidad, COALESCE(SUM(total), 0) AS total
        FROM ventas
-       WHERE DATE(created_at) = ? AND estado != 'ANULADA'
+       WHERE DATE(created_at) = ? AND estado != 'ANULADA'${userFilter}
        GROUP BY metodo_pago`,
-      [today]
+      [today, ...userParams]
     );
 
     // Totales reales por medio de pago incluyendo porciones de ventas MIXTO
@@ -141,8 +145,8 @@ const getDashboardSummary = async (req, res, next) => {
          COALESCE(SUM(CASE WHEN metodo_pago = 'TRANSFERENCIA' THEN total WHEN metodo_pago = 'MIXTO' THEN monto_transferencia ELSE 0 END), 0) AS sum_transferencia,
          COALESCE(SUM(CASE WHEN metodo_pago = 'MIXTO' THEN total ELSE 0 END), 0) AS sum_mixto
        FROM ventas
-       WHERE DATE(created_at) = ? AND estado != 'ANULADA'`,
-      [today]
+       WHERE DATE(created_at) = ? AND estado != 'ANULADA'${userFilter}`,
+      [today, ...userParams]
     );
 
     // Egresos / Salidas de dinero en efectivo de la caja del día
@@ -153,8 +157,8 @@ const getDashboardSummary = async (req, res, next) => {
        FROM gastos_financieros
        WHERE (DATE(fecha_gasto) = ? OR DATE(created_at) = ?)
          AND metodo_pago = 'EFECTIVO'
-         AND estado = 'PAGADO'`,
-      [today, today]
+         AND estado = 'PAGADO'${userFilter}`,
+      [today, today, ...userParams]
     );
 
     // Devoluciones en efectivo realizadas hoy
@@ -163,24 +167,23 @@ const getDashboardSummary = async (req, res, next) => {
          COUNT(*) AS cantidad_dev_efectivo,
          COALESCE(SUM(monto_total), 0) AS total_dev_efectivo
        FROM devoluciones
-       WHERE DATE(created_at) = ? AND metodo_reembolso = 'EFECTIVO'`,
-      [today]
+       WHERE DATE(created_at) = ? AND metodo_reembolso = 'EFECTIVO'${userFilter}`,
+      [today, ...userParams]
     );
 
-    // Todos los turnos de caja por usuario en la fecha (y turnos abiertos actuales si es hoy)
+    // Turnos de caja del día: ADMIN ve todos; otros roles únicamente los suyos
+    const turnoDateClause = isToday
+      ? "(DATE(t.fecha_apertura) = ? OR DATE(t.fecha_cierre) = ? OR t.estado = 'ABIERTA')"
+      : '(DATE(t.fecha_apertura) = ? OR DATE(t.fecha_cierre) = ?)';
+    const turnoUserFilter = isAdmin ? '' : ' AND t.usuario_id = ?';
+
     const [rawTurnos] = await db.query(
-      isToday
-        ? `SELECT t.*, u.nombre AS usuario_nombre, u.email AS usuario_email
-           FROM turnos_caja t
-           INNER JOIN usuarios u ON t.usuario_id = u.id
-           WHERE DATE(t.fecha_apertura) = ? OR DATE(t.fecha_cierre) = ? OR t.estado = 'ABIERTA'
-           ORDER BY FIELD(t.estado, 'ABIERTA', 'CERRADA'), t.id DESC`
-        : `SELECT t.*, u.nombre AS usuario_nombre, u.email AS usuario_email
-           FROM turnos_caja t
-           INNER JOIN usuarios u ON t.usuario_id = u.id
-           WHERE DATE(t.fecha_apertura) = ? OR DATE(t.fecha_cierre) = ?
-           ORDER BY FIELD(t.estado, 'ABIERTA', 'CERRADA'), t.id DESC`,
-      [today, today]
+      `SELECT t.*, u.nombre AS usuario_nombre, u.email AS usuario_email
+       FROM turnos_caja t
+       INNER JOIN usuarios u ON t.usuario_id = u.id
+       WHERE ${turnoDateClause}${turnoUserFilter}
+       ORDER BY FIELD(t.estado, 'ABIERTA', 'CERRADA'), t.id DESC`,
+      [today, today, ...userParams]
     );
 
     const turnosDia = [];
@@ -189,7 +192,6 @@ const getDashboardSummary = async (req, res, next) => {
     }
 
     // Priorizar el turno abierto del usuario autenticado, si tiene uno; sino el primero abierto/reciente
-    const currentUserId = req.user?.id;
     const turnoActivo =
       turnosDia.find((t) => t.usuario_id === currentUserId && t.estado === 'ABIERTA') ||
       turnosDia.find((t) => t.estado === 'ABIERTA') ||

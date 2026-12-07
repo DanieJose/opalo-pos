@@ -138,9 +138,9 @@
       </div>
 
       <!-- Selector Rápido por Usuario / Turno de Caja -->
-      <div v-if="turnosDelDia.length > 0" class="flex flex-wrap items-center gap-2 pt-3 pb-1 border-b border-slate-700/60">
+      <div v-if="(isAdmin && turnosDelDia.length > 0) || turnosDelDia.length > 1" class="flex flex-wrap items-center gap-2 pt-3 pb-1 border-b border-slate-700/60">
         <span class="text-[10px] font-black uppercase tracking-wider text-slate-400 mr-1">
-          Cajas del Día:
+          {{ isAdmin ? 'Cajas del Día:' : 'Mis Turnos:' }}
         </span>
         <button
           v-for="t in turnosDelDia"
@@ -156,7 +156,7 @@
             class="w-2 h-2 rounded-full"
             :class="t.estado === 'ABIERTA' ? 'bg-emerald-400' : 'bg-rose-400'"
           ></span>
-          <span>{{ t.usuario_nombre }}</span>
+          <span>{{ isAdmin ? t.usuario_nombre : `Turno #${t.id}` }}</span>
           <span
             class="font-mono text-[10px] px-1.5 py-0.5 rounded-md"
             :class="String(selectedTurnoId) === String(t.id) ? 'bg-slate-900/15 text-slate-950' : 'bg-slate-900/60 text-slate-300'"
@@ -165,7 +165,7 @@
           </span>
         </button>
         <button
-          v-if="turnosDelDia.length > 1"
+          v-if="isAdmin && turnosDelDia.length > 1"
           type="button"
           @click="selectedTurnoId = 'ALL'"
           class="px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer border"
@@ -339,14 +339,16 @@
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
           <div>
             <h3 class="text-xs font-black uppercase tracking-wider text-amber-400 flex items-center gap-1.5">
-              <span>👥</span>
-              <span>Desglose de Cajas por Usuario (Fondo Inicial Individual)</span>
+              <span>{{ isAdmin ? '👥' : '👤' }}</span>
+              <span>{{ isAdmin ? 'Desglose de Cajas por Usuario (Fondo Inicial Individual)' : 'Mi Desglose de Caja (Fondo Inicial Individual)' }}</span>
             </h3>
             <p class="text-[11px] text-slate-400">
-              Cada cajero inicia con su propio fondo de apertura y cuadra únicamente sus ventas, salidas y devoluciones.
+              {{ isAdmin
+                ? 'Cada cajero inicia con su propio fondo de apertura y cuadra únicamente sus ventas, salidas y devoluciones.'
+                : 'Resumen exclusivo de tu turno de caja, fondo de apertura, ventas, salidas y devoluciones.' }}
             </p>
           </div>
-          <span class="text-[10px] text-slate-400 font-mono">
+          <span v-if="isAdmin || turnosDelDia.length > 1" class="text-[10px] text-slate-400 font-mono">
             Haz clic en una fila para ver el detalle arriba
           </span>
         </div>
@@ -1411,7 +1413,11 @@ const canCloseTurno = (turno) => {
   return isAdmin.value || String(turno.usuario_id) === String(user.value?.id);
 };
 
-const turnosDelDia = computed(() => dashboardData.value?.cierre_caja?.turnos_dia || []);
+const turnosDelDia = computed(() => {
+  const list = dashboardData.value?.cierre_caja?.turnos_dia || [];
+  if (isAdmin.value) return list;
+  return list.filter(t => String(t.usuario_id) === String(user.value?.id));
+});
 
 const dayStatusCounts = computed(() => {
   const list = turnosDelDia.value;
@@ -1536,9 +1542,9 @@ const loadDashboard = async () => {
     const res = await apiFetch(`/reportes/dashboard?fecha=${selectedDate.value}`);
     if (res.success) {
       dashboardData.value = res.data;
-      const list = res.data?.cierre_caja?.turnos_dia || [];
+      const list = turnosDelDia.value;
       const currentValid =
-        selectedTurnoId.value === 'ALL' ||
+        (isAdmin.value && selectedTurnoId.value === 'ALL') ||
         list.some(t => String(t.id) === String(selectedTurnoId.value));
 
       if (!currentValid) {
@@ -1551,9 +1557,9 @@ const loadDashboard = async () => {
           selectedTurnoId.value = ownOpen.id;
         } else if (ownLatest) {
           selectedTurnoId.value = ownLatest.id;
-        } else if (activeId) {
+        } else if (isAdmin.value && activeId) {
           selectedTurnoId.value = activeId;
-        } else if (list.length > 1) {
+        } else if (isAdmin.value && list.length > 1) {
           selectedTurnoId.value = 'ALL';
         } else {
           selectedTurnoId.value = list[0]?.id || null;
