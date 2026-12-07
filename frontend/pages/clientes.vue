@@ -957,7 +957,7 @@ const submitPointsAdjust = async () => {
 // Activar o desactivar clienta
 const toggleCustomerStatus = async (c) => {
   const accion = c.estado === 'ACTIVO' ? 'desactivar' : 'activar';
-  if (!confirm(`¿Estás seguro de ${accion} a la clienta "${c.nombre}"?`)) return;
+  if (!(await useAppDialog().showConfirm(`¿Estás seguro de ${accion} a la clienta "${c.nombre}"?`))) return;
 
   try {
     const res = await apiFetch(`/clientes/${c.id}/toggle-estado`, {

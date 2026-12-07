@@ -1765,7 +1765,7 @@ const submitReturn = async () => {
     return;
   }
 
-  if (!confirm(`¿Confirmas la devolución de ${totalReturnUnits.value} artículo(s) por un monto total de L. ${returnTotal.value.toFixed(2)}? El inventario será restituido inmediatamente.`)) {
+  if (!(await useAppDialog().showConfirm(`¿Confirmas la devolución de ${totalReturnUnits.value} artículo(s) por un monto total de L. ${returnTotal.value.toFixed(2)}? El inventario será restituido inmediatamente.`, { title: 'Confirmar Devolución', confirmText: 'Procesar Devolución', danger: false, variant: 'warning' }))) {
     return;
   }
 
@@ -2120,7 +2120,7 @@ const printSaleReceipt = () => {
 
 // Anular Venta Completa
 const anularVenta = async (s) => {
-  if (!confirm(`¿Estás seguro de anular la factura ${s.numero_factura}? El inventario de todas las variantes será devuelto automáticamente.`)) {
+  if (!(await useAppDialog().showConfirm(`¿Estás seguro de anular la factura ${s.numero_factura}? El inventario de todas las variantes será devuelto automáticamente.`, { title: 'Anular Factura', confirmText: 'Anular Factura' }))) {
     return;
   }
 

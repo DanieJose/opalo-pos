@@ -885,7 +885,7 @@ const handleLogoDrop = async (e) => {
 
 // Eliminar Logo
 const handleRemoveLogo = async () => {
-  if (!confirm('¿Deseas quitar el logotipo actual y volver al icono por defecto?')) return;
+  if (!(await useAppDialog().showConfirm('¿Deseas quitar el logotipo actual y volver al icono por defecto?'))) return;
 
   isUploadingLogo.value = true;
   try {

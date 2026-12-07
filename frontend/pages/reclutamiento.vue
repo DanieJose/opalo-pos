@@ -789,7 +789,7 @@ const saveCandidateNotes = async () => {
 };
 
 const deleteCandidate = async (cand) => {
-  if (!confirm(`¿Estás seguro de eliminar la postulación de "${cand.nombre_completo}"?`)) return;
+  if (!(await useAppDialog().showConfirm(`¿Estás seguro de eliminar la postulación de "${cand.nombre_completo}"?`, { title: 'Eliminar Postulación', confirmText: 'Eliminar' }))) return;
   try {
     const res = await apiFetch(`/reclutamiento/candidatos/${cand.id}`, {
       method: 'DELETE'
@@ -896,7 +896,7 @@ const toggleVacancyStatus = async (vac) => {
 };
 
 const deleteVacancy = async (vac) => {
-  if (!confirm(`¿Eliminar la vacante "${vac.titulo}"?`)) return;
+  if (!(await useAppDialog().showConfirm(`¿Eliminar la vacante "${vac.titulo}"?`, { title: 'Eliminar Vacante', confirmText: 'Eliminar' }))) return;
   try {
     const res = await apiFetch(`/reclutamiento/vacantes/${vac.id}`, {
       method: 'DELETE'

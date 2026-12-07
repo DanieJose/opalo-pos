@@ -1766,14 +1766,15 @@ const {
   setCustomer 
 } = useCart();
 
-const promptItemDiscount = (index) => {
+const promptItemDiscount = async (index) => {
   const item = items.value[index];
   if (!item) return;
   const maxDisc = item.precio_unitario * item.cantidad;
   const current = item.descuento || 0;
-  const input = prompt(
-    `Ingresa el descuento / rebaja en Lempiras para "${item.producto_nombre}" (Talla: ${item.talla}, Color: ${item.color})\nMáximo permitido: L. ${maxDisc.toFixed(2)}:`, 
-    current > 0 ? current.toString() : ''
+  const input = await useAppDialog().showPrompt(
+    `Ingresa el descuento / rebaja en Lempiras para "${item.producto_nombre}" (Talla: ${item.talla}, Color: ${item.color})\nMáximo permitido: L. ${maxDisc.toFixed(2)}:`,
+    current > 0 ? current.toString() : '',
+    { title: 'Aplicar Descuento al Artículo', placeholder: '0.00' }
   );
   if (input !== null) {
     const val = parseFloat(input.trim() || '0');

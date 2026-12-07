@@ -2474,7 +2474,7 @@ const toggleStatus = async (sup) => {
 };
 
 const confirmDelete = async (sup) => {
-  if (confirm(`¿Estás seguro de eliminar al proveedor "${sup.nombre_empresa}"?`)) {
+  if (await useAppDialog().showConfirm(`¿Estás seguro de eliminar al proveedor "${sup.nombre_empresa}"?`, { title: 'Eliminar Proveedor', confirmText: 'Eliminar' })) {
     try {
       const res = await apiFetch(`/proveedores/${sup.id}`, {
         method: 'DELETE'

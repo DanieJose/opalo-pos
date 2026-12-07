@@ -2807,7 +2807,7 @@ const deleteProductQuick = async (prod) => {
   if (!prod || !isAdmin.value) return;
 
   const confirmMsg = `¿Estás seguro de que deseas eliminar el producto "${prod.nombre}" del inventario?\n\nEsta acción inactivará el estilo y todas sus variantes del catálogo. Solo los administradores pueden realizar esta acción.`;
-  if (!confirm(confirmMsg)) {
+  if (!(await useAppDialog().showConfirm(confirmMsg, { title: 'Eliminar Producto', confirmText: 'Eliminar Producto' }))) {
     return;
   }
 
@@ -2832,7 +2832,7 @@ const deleteProductFromEditModal = async () => {
 
   const prodNombre = newProductData.nombre || 'este producto';
   const confirmMsg = `¿Estás seguro de que deseas eliminar completamente "${prodNombre}" del inventario?`;
-  if (!confirm(confirmMsg)) {
+  if (!(await useAppDialog().showConfirm(confirmMsg, { title: 'Eliminar Producto', confirmText: 'Eliminar' }))) {
     return;
   }
 
@@ -2860,7 +2860,7 @@ const deleteVariantFromStockModal = async (v) => {
     return;
   }
 
-  if (!confirm(`¿Estás seguro de que deseas eliminar la variante "${v.talla} • ${v.color}" (SKU: ${v.sku})?`)) {
+  if (!(await useAppDialog().showConfirm(`¿Estás seguro de que deseas eliminar la variante "${v.talla} • ${v.color}" (SKU: ${v.sku})?`, { title: 'Eliminar Variante', confirmText: 'Eliminar' }))) {
     return;
   }
 
@@ -2891,7 +2891,7 @@ const deleteEntireProductFromModal = async () => {
 
   if (!selectedProduct.value) return;
 
-  if (!confirm(`¿Estás seguro de que deseas eliminar completamente el producto "${selectedProduct.value.nombre}" del inventario?`)) {
+  if (!(await useAppDialog().showConfirm(`¿Estás seguro de que deseas eliminar completamente el producto "${selectedProduct.value.nombre}" del inventario?`, { title: 'Eliminar Producto', confirmText: 'Eliminar' }))) {
     return;
   }
 

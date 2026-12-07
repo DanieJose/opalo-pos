@@ -1425,7 +1425,7 @@ const saveExpense = async () => {
 };
 
 const deleteExpenseItem = async (g) => {
-  if (!confirm(`¿Estás seguro de eliminar el gasto "${g.descripcion}" por L. ${parseFloat(g.monto).toFixed(2)}?`)) return;
+  if (!(await useAppDialog().showConfirm(`¿Estás seguro de eliminar el gasto "${g.descripcion}" por L. ${parseFloat(g.monto).toFixed(2)}?`))) return;
 
   try {
     const res = await apiFetch(`/finanzas/gastos/${g.id}`, { method: 'DELETE' });

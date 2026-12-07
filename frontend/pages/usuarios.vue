@@ -853,7 +853,7 @@ const savePermissions = async () => {
 
 const toggleUserStatus = async (user) => {
   const accion = user.estado === 'ACTIVO' ? 'desactivar' : 'activar';
-  if (!confirm(`¿Estás seguro de ${accion} al usuario ${user.nombre}?`)) return;
+  if (!(await useAppDialog().showConfirm(`¿Estás seguro de ${accion} al usuario ${user.nombre}?`))) return;
 
   try {
     const res = await apiFetch(`/usuarios/${user.id}/toggle-estado`, {
