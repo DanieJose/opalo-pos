@@ -1354,7 +1354,7 @@
 <script setup>
 import { useThermalPrint } from '~/composables/useThermalPrint';
 const { apiFetch } = useApi();
-const { user, isAdmin } = useAuth();
+const { user, isAdmin, logout } = useAuth();
 const { onEvent } = useSocket();
 const { companyConfig, getFullLogoUrl } = useCompanyConfig();
 const logoError = ref(false);
@@ -1876,17 +1876,25 @@ const submitFinalizarDia = async () => {
 
     if (res && res.success) {
       isFinalizarDiaModalOpen.value = false;
-      alert(`¡Turno #${res.data.id} cerrado exitosamente! Diferencia: L. ${res.data.diferencia.toFixed(2)}.`);
-      
-      // Imprimir comprobante térmico de arqueo con los datos aislados del turno cerrado
-      printArqueoTicket({
+      const closedSnapshot = {
         ...closingTurno.value,
         ...res.data
-      });
+      };
       closingTurno.value = null;
 
-      // Recargar métricas actualizadas
-      loadAllData();
+      // Imprimir comprobante térmico de arqueo con los datos aislados del turno cerrado
+      printArqueoTicket(closedSnapshot);
+
+      await useAppDialog().showAlert(
+        `¡Turno #${res.data.id} cerrado exitosamente! Diferencia: L. ${res.data.diferencia.toFixed(2)}.\n\nSe cerrará la sesión automáticamente.`,
+        {
+          title: 'Operación Exitosa',
+          variant: 'success',
+          confirmText: 'Aceptar y Salir'
+        }
+      );
+
+      logout();
     } else {
       cierreError.value = res?.message || 'Error al cerrar caja';
     }
