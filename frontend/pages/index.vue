@@ -53,17 +53,27 @@
               type="text" 
               placeholder="Escanear código de barras o buscar prenda / accesorio... (Presiona Enter)"
               @keydown.enter.prevent="handleBarcodeOrSearch"
-              class="w-full pl-11 pr-10 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-opalo-500 focus:border-transparent text-sm transition"
+              class="w-full pl-11 pr-20 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-opalo-500 focus:border-transparent text-sm transition"
             />
-            <button
-              v-if="searchTerm || lastNotFoundTerm"
-              type="button"
-              @click="clearScanAndFocus"
-              title="Limpiar para escanear otro producto"
-              class="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-700 cursor-pointer text-sm font-bold"
-            >
-              ✕
-            </button>
+            <div class="absolute inset-y-0 right-0 pr-2 flex items-center gap-1">
+              <button
+                v-if="searchTerm || lastNotFoundTerm"
+                type="button"
+                @click="clearScanAndFocus"
+                title="Limpiar para escanear otro producto"
+                class="p-1.5 text-slate-400 hover:text-slate-700 cursor-pointer text-sm font-bold"
+              >
+                ✕
+              </button>
+              <button
+                type="button"
+                @click="openPosCameraScanner('POS_SEARCH', 'Escanear Código para Vender')"
+                title="Abrir cámara del celular en modo escáner"
+                class="px-2 py-1 rounded-lg bg-sky-100 hover:bg-sky-200 text-sky-700 text-xs font-extrabold cursor-pointer transition"
+              >
+                📷
+              </button>
+            </div>
           </div>
 
           <button
@@ -1546,14 +1556,24 @@
             <label class="block text-xs font-bold text-slate-700 mb-1">
               Código de Barras / SKU (Escanea aquí o déjalo vacío para autogenerar)
             </label>
-            <input
-              ref="quickBarcodeInputRef"
-              v-model="quickProductForm.codigo_barras"
-              type="text"
-              placeholder="Escanea el código de barras..."
-              @keydown.enter.prevent="quickNameInputRef?.focus()"
-              class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-mono focus:bg-white focus:outline-none focus:ring-2 focus:ring-opalo-500"
-            />
+            <div class="flex items-center gap-2">
+              <input
+                ref="quickBarcodeInputRef"
+                v-model="quickProductForm.codigo_barras"
+                type="text"
+                placeholder="Escanea el código de barras..."
+                @keydown.enter.prevent="quickNameInputRef?.focus()"
+                class="w-full min-w-0 px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-mono focus:bg-white focus:outline-none focus:ring-2 focus:ring-opalo-500"
+              />
+              <button
+                type="button"
+                @click="openPosCameraScanner('QUICK_PRODUCT', 'Escanear Código del Nuevo Producto')"
+                class="px-3 py-2.5 rounded-xl bg-opalo-600 hover:bg-opalo-700 text-white text-xs font-black transition cursor-pointer shrink-0"
+                title="Abrir cámara del celular en modo escáner"
+              >
+                📷 Cámara
+              </button>
+            </div>
           </div>
 
           <div>
@@ -1702,6 +1722,13 @@
       </div>
     </div>
 
+    <!-- Modal Reutilizable: Escáner de Código de Barras con Cámara del Celular -->
+    <BarcodeCameraModal
+      v-model="isPosCameraScannerOpen"
+      :title="posCameraScannerTitle"
+      @detected="onPosCameraBarcodeDetected"
+    />
+
   </div>
 </template>
 
@@ -1768,6 +1795,28 @@ const isLoadingProducts = ref(false);
 const searchInputRef = ref(null);
 
 const isAdmin = computed(() => String(user.value?.rol || '').toUpperCase() === 'ADMIN');
+
+// Escáner con cámara del celular para Caja POS y Producto Rápido
+const isPosCameraScannerOpen = ref(false);
+const posCameraScannerTitle = ref('Escanear Código de Barras');
+const posCameraScanMode = ref('POS_SEARCH');
+
+const openPosCameraScanner = (mode = 'POS_SEARCH', title = 'Escanear Código de Barras') => {
+  posCameraScanMode.value = mode;
+  posCameraScannerTitle.value = title;
+  isPosCameraScannerOpen.value = true;
+};
+
+const onPosCameraBarcodeDetected = async (code) => {
+  if (!code) return;
+  if (posCameraScanMode.value === 'QUICK_PRODUCT') {
+    quickProductForm.codigo_barras = code;
+    nextTick(() => quickNameInputRef.value?.focus());
+    return;
+  }
+  searchTerm.value = code;
+  await handleBarcodeOrSearch();
+};
 
 const setScanFeedback = (type, text) => {
   if (scanFeedbackTimer) clearTimeout(scanFeedbackTimer);

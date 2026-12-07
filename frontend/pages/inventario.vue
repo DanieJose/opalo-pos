@@ -63,17 +63,28 @@
 
     <!-- Filtros y Búsqueda -->
     <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs flex flex-col sm:flex-row items-center gap-3">
-      <div class="relative flex-1 w-full">
-        <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400 text-sm">
-          🔍
-        </span>
-        <input 
-          v-model="searchQuery" 
-          type="text" 
-          placeholder="Buscar producto por nombre, descripción, SKU o código de barras..."
-          @input="debouncedFetch"
-          class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 text-xs bg-slate-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-opalo-500 transition"
-        />
+      <div class="relative flex-1 w-full flex items-center gap-2">
+        <div class="relative flex-1 w-full">
+          <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400 text-sm">
+            🔍
+          </span>
+          <input 
+            v-model="searchQuery" 
+            type="text" 
+            placeholder="Buscar producto por nombre, descripción, SKU o código de barras..."
+            @input="debouncedFetch"
+            class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 text-xs bg-slate-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-opalo-500 transition"
+          />
+        </div>
+        <button
+          type="button"
+          @click="openCameraScanner({ type: 'INVENTORY_SEARCH' }, 'Escanear Código para Buscar')"
+          class="px-3 py-2.5 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-700 text-xs font-extrabold transition cursor-pointer flex items-center gap-1.5 shrink-0"
+          title="Abrir cámara del celular para buscar por código de barras"
+        >
+          <span>📷</span>
+          <span class="hidden sm:inline">Cámara</span>
+        </button>
       </div>
 
       <div class="w-full sm:w-48">
@@ -772,12 +783,22 @@
                       ⚡ Auto
                     </button>
                   </label>
-                  <input
-                    v-model="newProductData.variantes[0].sku"
-                    type="text"
-                    placeholder="Manual o vacío = Auto"
-                    class="w-full px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-sky-500 font-mono text-xs bg-slate-50/70"
-                  />
+                  <div class="flex items-center gap-1.5">
+                    <input
+                      v-model="newProductData.variantes[0].sku"
+                      type="text"
+                      placeholder="Manual o vacío = Auto"
+                      class="w-full min-w-0 px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-sky-500 font-mono text-xs bg-slate-50/70"
+                    />
+                    <button
+                      type="button"
+                      @click="openCameraScanner({ type: 'SIMPLE_SKU' }, 'Escanear Código del Producto (SKU)')"
+                      class="px-2.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold transition cursor-pointer shrink-0 shadow-2xs"
+                      title="Abrir cámara del celular en modo escáner para Código / SKU"
+                    >
+                      📷
+                    </button>
+                  </div>
                 </div>
 
                 <!-- Código de Barras Manual -->
@@ -793,12 +814,22 @@
                       ⚡ Auto
                     </button>
                   </label>
-                  <input
-                    v-model="newProductData.variantes[0].codigo_barras"
-                    type="text"
-                    placeholder="Escanea o escribe código"
-                    class="w-full px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-sky-500 font-mono text-xs bg-slate-50/70"
-                  />
+                  <div class="flex items-center gap-1.5">
+                    <input
+                      v-model="newProductData.variantes[0].codigo_barras"
+                      type="text"
+                      placeholder="Escanea o escribe código"
+                      class="w-full min-w-0 px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-sky-500 font-mono text-xs bg-slate-50/70"
+                    />
+                    <button
+                      type="button"
+                      @click="openCameraScanner({ type: 'SIMPLE_BARCODE' }, 'Escanear Código de Barras')"
+                      class="px-2.5 py-2 rounded-xl bg-opalo-600 hover:bg-opalo-700 text-white text-xs font-bold transition cursor-pointer shrink-0 shadow-2xs"
+                      title="Abrir cámara del celular en modo escáner de código de barras"
+                    >
+                      📷
+                    </button>
+                  </div>
                 </div>
 
                 <!-- Cantidad en Stock (Manual con +/-) -->
@@ -860,21 +891,41 @@
                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 items-end">
                   <div>
                     <label class="block text-[10px] font-bold text-slate-600 mb-1">SKU Base (Opcional)</label>
-                    <input
-                      v-model="manualProductCode"
-                      type="text"
-                      placeholder="Ej. OP-BLS-01"
-                      class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 font-mono text-xs bg-slate-50/70"
-                    />
+                    <div class="flex items-center gap-1">
+                      <input
+                        v-model="manualProductCode"
+                        type="text"
+                        placeholder="Ej. OP-BLS-01"
+                        class="w-full min-w-0 px-2.5 py-1.5 rounded-lg border border-slate-200 font-mono text-xs bg-slate-50/70"
+                      />
+                      <button
+                        type="button"
+                        @click="openCameraScanner({ type: 'BASE_SKU' }, 'Escanear SKU Base')"
+                        class="px-2 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-[11px] font-bold transition cursor-pointer shrink-0"
+                        title="Escanear SKU Base con cámara"
+                      >
+                        📷
+                      </button>
+                    </div>
                   </div>
                   <div>
                     <label class="block text-[10px] font-bold text-slate-600 mb-1">Cód. Barras Base</label>
-                    <input
-                      v-model="manualProductBarcode"
-                      type="text"
-                      placeholder="Escanea o escribe"
-                      class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 font-mono text-xs bg-slate-50/70"
-                    />
+                    <div class="flex items-center gap-1">
+                      <input
+                        v-model="manualProductBarcode"
+                        type="text"
+                        placeholder="Escanea o escribe"
+                        class="w-full min-w-0 px-2.5 py-1.5 rounded-lg border border-slate-200 font-mono text-xs bg-slate-50/70"
+                      />
+                      <button
+                        type="button"
+                        @click="openCameraScanner({ type: 'BASE_BARCODE' }, 'Escanear Código de Barras Base')"
+                        class="px-2 py-1.5 rounded-lg bg-opalo-600 hover:bg-opalo-700 text-white text-[11px] font-bold transition cursor-pointer shrink-0"
+                        title="Escanear Código de Barras Base con cámara"
+                      >
+                        📷
+                      </button>
+                    </div>
                   </div>
                   <div>
                     <label class="block text-[10px] font-bold text-slate-600 mb-1">
@@ -1003,11 +1054,15 @@
                         <input v-model.number="v.stock_minimo" type="number" min="0" required class="w-12 px-2 py-1 rounded-lg border border-slate-200 text-center text-xs" />
                       </td>
                       <td class="py-2 px-3">
-                        <input v-model="v.sku" type="text" placeholder="Auto" class="w-28 px-2 py-1 rounded-lg border border-slate-200 font-mono text-[11px]" />
+                        <div class="flex items-center gap-1">
+                          <input v-model="v.sku" type="text" placeholder="Auto" class="w-24 px-2 py-1 rounded-lg border border-slate-200 font-mono text-[11px]" />
+                          <button type="button" @click="openCameraScanner({ type: 'VARIANT_SKU', variant: v }, `Escanear SKU (${v.talla}/${v.color})`)" title="Escanear SKU con cámara" class="p-1 hover:bg-sky-50 text-sky-600 rounded text-xs cursor-pointer">📷</button>
+                        </div>
                       </td>
                       <td class="py-2 px-3">
                         <div class="flex items-center gap-1">
-                          <input v-model="v.codigo_barras" type="text" placeholder="Manual o auto" class="w-28 px-2 py-1 rounded-lg border border-slate-200 font-mono text-[11px]" />
+                          <input v-model="v.codigo_barras" type="text" placeholder="Manual o auto" class="w-24 px-2 py-1 rounded-lg border border-slate-200 font-mono text-[11px]" />
+                          <button type="button" @click="openCameraScanner({ type: 'VARIANT_BARCODE', variant: v }, `Escanear Barras (${v.talla}/${v.color})`)" title="Escanear código de barras con cámara" class="p-1 hover:bg-rose-50 text-opalo-600 rounded text-xs cursor-pointer">📷</button>
                           <button type="button" @click="generateBarcodeForVariant(v)" title="Generar código" class="p-1 hover:bg-slate-100 rounded text-xs cursor-pointer">🏷️</button>
                         </div>
                       </td>
@@ -1589,12 +1644,22 @@
 
             <div>
               <label class="block text-xs font-bold text-slate-700 mb-1">Código de Barras (Opcional)</label>
-              <input 
-                v-model="newVariantInput.codigo_barras" 
-                type="text" 
-                placeholder="Auto o escanear"
-                class="w-full px-3 py-1.5 rounded-xl border border-slate-200 text-xs bg-white font-mono"
-              />
+              <div class="flex items-center gap-1.5">
+                <input 
+                  v-model="newVariantInput.codigo_barras" 
+                  type="text" 
+                  placeholder="Auto o escanear"
+                  class="w-full min-w-0 px-3 py-1.5 rounded-xl border border-slate-200 text-xs bg-white font-mono"
+                />
+                <button
+                  type="button"
+                  @click="openCameraScanner({ type: 'NEW_VARIANT_BARCODE' }, 'Escanear Código de Barras')"
+                  class="px-2.5 py-1.5 rounded-xl bg-opalo-600 hover:bg-opalo-700 text-white text-xs font-bold transition cursor-pointer shrink-0"
+                  title="Escanear código de barras con cámara"
+                >
+                  📷
+                </button>
+              </div>
             </div>
           </div>
 
@@ -1635,6 +1700,13 @@
       </div>
     </div>
 
+    <!-- Modal Reutilizable: Escáner de Código de Barras con Cámara del Celular -->
+    <BarcodeCameraModal
+      v-model="isCameraScannerOpen"
+      :title="cameraScannerTitle"
+      @detected="onCameraBarcodeDetected"
+    />
+
   </div>
 </template>
 
@@ -1655,6 +1727,56 @@ const selectedCategoryFilter = ref('');
 
 const isStockModalOpen = ref(false);
 const selectedProduct = ref(null);
+
+// Escáner de cámara móvil para códigos de barra / SKU
+const isCameraScannerOpen = ref(false);
+const cameraScannerTitle = ref('Escanear Código de Barras');
+const cameraScanTarget = ref(null);
+
+const openCameraScanner = (target, title = 'Escanear Código de Barras') => {
+  cameraScanTarget.value = target;
+  cameraScannerTitle.value = title;
+  isCameraScannerOpen.value = true;
+};
+
+const onCameraBarcodeDetected = (code) => {
+  const target = cameraScanTarget.value;
+  if (!target || !code) return;
+
+  switch (target.type) {
+    case 'SIMPLE_SKU':
+      if (newProductData.variantes[0]) {
+        newProductData.variantes[0].sku = code;
+      }
+      break;
+    case 'SIMPLE_BARCODE':
+      if (newProductData.variantes[0]) {
+        newProductData.variantes[0].codigo_barras = code;
+      }
+      break;
+    case 'BASE_SKU':
+      manualProductCode.value = code;
+      break;
+    case 'BASE_BARCODE':
+      manualProductBarcode.value = code;
+      break;
+    case 'VARIANT_SKU':
+      if (target.variant) target.variant.sku = code;
+      break;
+    case 'VARIANT_BARCODE':
+      if (target.variant) target.variant.codigo_barras = code;
+      break;
+    case 'NEW_VARIANT_BARCODE':
+      newVariantInput.codigo_barras = code;
+      break;
+    case 'INVENTORY_SEARCH':
+      searchQuery.value = code;
+      loadProducts();
+      break;
+  }
+
+  cameraScanTarget.value = null;
+};
 
 const expandedVariants = reactive({});
 const toggleShowVariants = (prodId) => {
