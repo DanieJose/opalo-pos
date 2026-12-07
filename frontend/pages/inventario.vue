@@ -696,9 +696,16 @@
                   <div class="flex-1 min-w-0 space-y-1">
                     <p class="text-xs font-black text-emerald-700">✅ Fotografía vinculada</p>
                     <p class="text-[10px] text-slate-400 font-mono truncate">{{ newProductData.imagen_url || 'Cargando...' }}</p>
-                    <div class="flex items-center gap-3">
+                    <div class="flex flex-wrap items-center gap-3">
+                      <button
+                        type="button"
+                        @click="isPhotoCameraOpen = true"
+                        class="text-[11px] font-bold text-sky-600 hover:underline cursor-pointer"
+                      >
+                        📸 Tomar otra
+                      </button>
                       <label class="text-[11px] font-bold text-opalo-600 hover:underline cursor-pointer">
-                        🔄 Cambiar
+                        🔄 Cambiar archivo
                         <input type="file" accept="image/*" @change="onFileSelected" class="hidden" />
                       </label>
                       <button type="button" @click="removeImage" class="text-[11px] font-bold text-rose-600 hover:underline cursor-pointer">
@@ -709,8 +716,17 @@
                 </div>
 
                 <div v-else class="flex flex-col sm:flex-row gap-2">
+                  <button
+                    type="button"
+                    @click="isPhotoCameraOpen = true"
+                    class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-opalo-600 to-rose-600 hover:from-opalo-700 hover:to-rose-700 text-white text-xs font-black transition flex items-center justify-center gap-2 cursor-pointer shadow-sm shrink-0"
+                    title="Abrir cámara para tomar fotografía del producto"
+                  >
+                    <span>📸</span>
+                    <span>Tomar Foto</span>
+                  </button>
                   <label class="px-4 py-2.5 border-2 border-dashed border-rose-200 hover:border-opalo-500 rounded-xl cursor-pointer bg-rose-50/30 hover:bg-rose-50/60 transition flex items-center justify-center gap-2 text-xs font-bold text-slate-700 shrink-0">
-                    <span>📷</span>
+                    <span>🖼️</span>
                     <span>Subir Foto</span>
                     <input type="file" accept="image/*" @change="onFileSelected" class="hidden" />
                   </label>
@@ -718,7 +734,7 @@
                     v-model="newProductData.imagen_url"
                     type="url" 
                     placeholder="O pega enlace web de imagen (https://...)"
-                    class="flex-1 px-3.5 py-2 rounded-xl border border-slate-200 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-opalo-500"
+                    class="flex-1 min-w-0 px-3.5 py-2 rounded-xl border border-slate-200 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-opalo-500"
                   />
                 </div>
               </div>
@@ -1707,6 +1723,12 @@
       @detected="onCameraBarcodeDetected"
     />
 
+    <!-- Modal para Tomar Fotografía del Producto con Cámara -->
+    <PhotoCameraModal
+      v-model="isPhotoCameraOpen"
+      @captured="onPhotoCaptured"
+    />
+
   </div>
 </template>
 
@@ -2433,8 +2455,9 @@ const getProductNetMargin = (prod) => {
 
 // formatImageUrl centralizado mediante composable useImageUrl()
 
-const onFileSelected = async (event) => {
-  const file = event.target.files?.[0];
+const isPhotoCameraOpen = ref(false);
+
+const uploadProductImageFile = async (file) => {
   if (!file) return;
 
   // Previsualización local inmediata
@@ -2467,6 +2490,17 @@ const onFileSelected = async (event) => {
   } finally {
     isUploadingImage.value = false;
   }
+};
+
+const onFileSelected = async (event) => {
+  const file = event.target.files?.[0];
+  if (!file) return;
+  await uploadProductImageFile(file);
+  if (event.target) event.target.value = '';
+};
+
+const onPhotoCaptured = async (file) => {
+  await uploadProductImageFile(file);
 };
 
 const removeImage = () => {
